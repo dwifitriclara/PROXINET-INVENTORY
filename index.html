@@ -1,0 +1,2531 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PROXI Gudang" />
+  <meta name="theme-color" content="#f0f8ff" />
+  <title>PROXINET Gudang — Inventory Kantor TBK</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            skysoft: {
+              50: '#f0f8ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #f0f8ff;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #bae6fd;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .pin-dot {
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .pin-dot.filled {
+      transform: scale(1.18);
+      background-color: #0284c7;
+      border-color: #0284c7;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+    .safe-pb {
+      padding-bottom: calc(6.25rem + env(safe-area-inset-bottom));
+    }
+    .safe-bottom-nav {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-skysoft-200 selection:text-skysoft-700">
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- ==================== LOGIN SCREEN (A-POS STYLE) ==================== -->
+  <div id="login-screen" class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-skysoft-100 via-skysoft-50 to-white px-5 py-8">
+    <!-- Top Brand Header -->
+    <div class="max-w-md mx-auto w-full text-center pt-2">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white shadow-sm border border-skysoft-200 text-skysoft-600 mb-3">
+        <i data-lucide="warehouse" class="w-7 h-7"></i>
+      </div>
+      <h1 class="font-display text-xl font-extrabold tracking-tight text-slate-800">PROXINET GUDANG</h1>
+      <p class="text-xs font-medium text-skysoft-700 mt-0.5">Sistem Inventory & Kontrol Aset Kantor</p>
+      <div class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-skysoft-200 text-[11px] font-semibold text-slate-600 shadow-2xs">
+        <span id="sync-dot-login" class="w-2 h-2 rounded-full bg-skysoft-500"></span>
+        <span id="sync-label-login">Lokal Demo Siap</span>
+      </div>
+    </div>
+
+    <!-- Step 1: Pilih User / Step 2: Input PIN -->
+    <div class="max-w-md mx-auto w-full my-auto py-4">
+      <!-- User Selection View -->
+      <div id="login-step-user" class="bg-white rounded-3xl shadow-sm border border-skysoft-200 p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-display font-bold text-sm text-slate-800">Pilih Akun Pengguna</h2>
+          <span class="text-[11px] text-slate-400 font-medium">Tap untuk masuk</span>
+        </div>
+        <div id="user-select-list" class="space-y-2.5 max-h-[320px] overflow-y-auto pr-0.5">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-100 text-center">
+          <p class="text-[11px] text-slate-400">PIN Default: Admin <strong class="text-slate-600">1234</strong> · Teknisi <strong class="text-slate-600">1111</strong> · Billing <strong class="text-slate-600">2222</strong></p>
+        </div>
+      </div>
+
+      <!-- PIN Keypad View -->
+      <div id="login-step-pin" class="hidden bg-white rounded-3xl shadow-sm border border-skysoft-200 p-5">
+        <button onclick="backToUserSelect()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-skysoft-600 hover:text-skysoft-700 mb-3 py-1.5 px-2.5 rounded-xl hover:bg-skysoft-50 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Ganti User
+        </button>
+
+        <div class="text-center mb-5">
+          <div id="selected-user-avatar" class="w-12 h-12 rounded-2xl bg-skysoft-100 text-skysoft-600 font-display font-bold text-lg flex items-center justify-center mx-auto mb-2 border border-skysoft-200">
+            A
+          </div>
+          <h3 id="selected-user-name" class="font-display font-bold text-base text-slate-800">Admin Gudang</h3>
+          <p id="selected-user-role" class="text-xs text-slate-500">Akses Penuh</p>
+
+          <!-- 4 PIN Dots -->
+          <div id="pin-dots-container" class="flex items-center justify-center gap-3.5 mt-4">
+            <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-skysoft-300 bg-skysoft-50"></div>
+            <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-skysoft-300 bg-skysoft-50"></div>
+            <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-skysoft-300 bg-skysoft-50"></div>
+            <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-skysoft-300 bg-skysoft-50"></div>
+          </div>
+          <p id="pin-error-msg" class="text-xs font-medium text-rose-500 mt-2 h-4"></p>
+        </div>
+
+        <!-- Numeric Keypad -->
+        <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
+          <button onclick="pressPin('1')" class="py-3.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-95 font-display font-bold text-lg text-slate-700 border border-skysoft-200/80 transition">1</button>
+          <button onclick="pressPin('2')" class="py-3.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-95 font-display font-bold text-lg text-slate-700 border border-skysoft-200/80 transition">2</button>
+          <button onclick="pressPin('3')" class="py-3.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-95 font-display font-bold text-lg text-slate-700 border border-skysoft-200/80 transition">3</button>
+          <button onclick="pressPin('4')" class="py-3.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-95 font-display font-bold text-lg text-slate-700 border border-skysoft-200/80 transition">4</button>
+          <button onclick="pressPin('5')" class="py-3.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-95 font-display font-bold text-lg text-slate-700 border border-skysoft-200/80 transition">5</button>
+          <button onclick="pressPin('6')" class="py-3.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-95 font-display font-bold text-lg text-slate-700 border border-skysoft-200/80 transition">6</button>
+          <button onclick="pressPin('7')" class="py-3.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-95 font-display font-bold text-lg text-slate-700 border border-skysoft-200/80 transition">7</button>
+          <button onclick="pressPin('8')" class="py-3.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-95 font-display font-bold text-lg text-slate-700 border border-skysoft-200/80 transition">8</button>
+          <button onclick="pressPin('9')" class="py-3.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-95 font-display font-bold text-lg text-slate-700 border border-skysoft-200/80 transition">9</button>
+          <button onclick="clearPin()" class="py-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 active:scale-95 text-xs font-semibold text-slate-500 border border-slate-200/80 transition">Reset</button>
+          <button onclick="pressPin('0')" class="py-3.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-95 font-display font-bold text-lg text-slate-700 border border-skysoft-200/80 transition">0</button>
+          <button onclick="backspacePin()" class="py-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 active:scale-95 flex items-center justify-center text-slate-600 border border-slate-200/80 transition">
+            <i data-lucide="delete" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center text-[11px] text-slate-400">
+      WIFI PROXINET · Cabang Tanjung Balai Karimun
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="main-app" class="hidden min-h-screen flex flex-col">
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-skysoft-100 px-4 py-3">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-skysoft-100 border border-skysoft-200 text-skysoft-600 flex items-center justify-center shrink-0">
+            <i data-lucide="package-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-display font-bold text-sm text-slate-800 truncate">PROXINET Gudang</h1>
+              <span id="cloud-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-skysoft-100 text-skysoft-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-skysoft-500"></span> Lokal Demo
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">User: <strong id="header-user-name" class="text-slate-700">Admin</strong> (<span id="header-user-role">Admin</span>)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="copyWhatsAppReport()" title="Salin Laporan Stok ke WA" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Laporan WA</span>
+            <span class="sm:hidden">WA</span>
+          </button>
+          <button onclick="logoutUser()" title="Kunci / Ganti User" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-700 border border-skysoft-200 text-xs font-semibold transition">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Ganti User</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-4 safe-pb">
+
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="tab-panel space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-800">Ringkasan Gudang Hari Ini</h2>
+            <p class="text-xs text-slate-500">Pantau stok siap pakai, nota beredar & sisa kabel dropcore</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-xl bg-white border border-skysoft-200 text-[11px] font-semibold text-skysoft-700" id="dash-today-date">-</span>
+        </div>
+
+        <!-- Top 3 Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Card 1: ONU Siap Pakai -->
+          <div onclick="goToOnuFilter('tersedia_all')" class="cursor-pointer bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs hover:border-skysoft-300 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">ONU Siap Pakai</span>
+              <div class="w-8 h-8 rounded-xl bg-skysoft-100 text-skysoft-600 flex items-center justify-center">
+                <i data-lucide="router" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="font-display font-extrabold text-2xl text-slate-800" id="dash-onu-ready">0</div>
+            <div class="mt-2 flex items-center gap-1.5 text-[11px] font-medium">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700" id="dash-onu-new">0 Baru</span>
+              <span class="px-2 py-0.5 rounded-md bg-skysoft-100 text-skysoft-700" id="dash-onu-refurb">0 Tarikan</span>
+            </div>
+            <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <span id="dash-onu-tech">0 dibawa teknisi</span>
+              <span id="dash-onu-active">0 terpasang</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Nota Belum Diarsipkan -->
+          <div onclick="goToNotaFilter('belum_arsip')" class="cursor-pointer bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs hover:border-skysoft-300 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Nota Belum Diarsipkan</span>
+              <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="receipt" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="font-display font-extrabold text-2xl text-slate-800" id="dash-nota-unarchived">0</div>
+            <div class="mt-2 flex items-center gap-1.5 text-[11px] font-medium">
+              <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700" id="dash-nota-tim">0 di tim lapangan</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600" id="dash-nota-gudang">0 di gudang</span>
+            </div>
+            <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <span id="dash-nota-archived">0 selesai & arsip</span>
+              <span class="text-skysoft-600 font-semibold">Cek detail &rarr;</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Total Dropcore Siap Pakai -->
+          <div onclick="switchTab('dropcore')" class="cursor-pointer bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs hover:border-skysoft-300 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Kabel Dropcore</span>
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="cable" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="font-display font-extrabold text-2xl text-slate-800" id="dash-dc-total-pcs">0 <span class="text-sm font-semibold text-slate-400">pcs</span></div>
+            <div class="mt-2 grid grid-cols-4 gap-1 text-center text-[10px] font-semibold" id="dash-dc-mini-breakdown">
+              <!-- Populated dynamically -->
+            </div>
+            <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <span id="dash-dc-total-meters">Est. 0 meter</span>
+              <span class="text-skysoft-600 font-semibold">Kelola &rarr;</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs">
+          <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-400 mb-3">Aksi Cepat Admin</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button onclick="openAddOnuModal()" class="flex items-center gap-2.5 p-3 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-[0.98] border border-skysoft-200/70 text-left transition">
+              <div class="w-8 h-8 rounded-lg bg-skysoft-600 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+              </div>
+              <span class="text-xs font-semibold text-slate-700 leading-tight">Stok Masuk ONU</span>
+            </button>
+            <button onclick="openModal('modal-add-nota')" class="flex items-center gap-2.5 p-3 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-[0.98] border border-skysoft-200/70 text-left transition">
+              <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+              </div>
+              <span class="text-xs font-semibold text-slate-700 leading-tight">Input Rim Nota</span>
+            </button>
+            <button onclick="openDropcoreModal('keluar')" class="flex items-center gap-2.5 p-3 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-[0.98] border border-skysoft-200/70 text-left transition">
+              <div class="w-8 h-8 rounded-lg bg-indigo-500 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+              </div>
+              <span class="text-xs font-semibold text-slate-700 leading-tight">Kabel Keluar PSB</span>
+            </button>
+            <button onclick="copyWhatsAppReport()" class="flex items-center gap-2.5 p-3 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-[0.98] border border-skysoft-200/70 text-left transition">
+              <div class="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="copy" class="w-4 h-4"></i>
+              </div>
+              <span class="text-xs font-semibold text-slate-700 leading-tight">Salin Rekap WA</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Recent Activity Log -->
+        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-sm text-slate-800">Aktivitas Gudang Terbaru</h3>
+            <span class="text-[11px] text-slate-400">Real-time log</span>
+          </div>
+          <div id="dash-recent-logs" class="space-y-2.5 max-h-[300px] overflow-y-auto">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: PERANGKAT ONU / ONT ==================== -->
+      <section id="tab-onu" class="tab-panel hidden space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-800">Perangkat ONU / ONT</h2>
+            <p class="text-xs text-slate-500">Kontrol stok baru, tarikan pelanggan & status terpasang</p>
+          </div>
+          <button onclick="openAddOnuModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i> Stok Masuk
+          </button>
+        </div>
+
+        <!-- Top Summary Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div onclick="setOnuFilter('tersedia_all')" class="cursor-pointer bg-white rounded-2xl p-3 border border-skysoft-100 shadow-2xs hover:border-skysoft-300 transition">
+            <div class="text-[11px] font-semibold text-slate-500">Siap Pakai Total</div>
+            <div class="font-display font-extrabold text-xl text-skysoft-700 mt-0.5" id="onu-stat-ready">0</div>
+            <div class="text-[10px] text-slate-400 mt-0.5" id="onu-stat-ready-sub">0 Baru + 0 Tarikan</div>
+          </div>
+          <div onclick="setOnuFilter('dibawa_teknisi')" class="cursor-pointer bg-white rounded-2xl p-3 border border-skysoft-100 shadow-2xs hover:border-skysoft-300 transition">
+            <div class="text-[11px] font-semibold text-slate-500">Dibawa Teknisi</div>
+            <div class="font-display font-extrabold text-xl text-amber-600 mt-0.5" id="onu-stat-tech">0</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Pending pasang</div>
+          </div>
+          <div onclick="setOnuFilter('dipakai_pelanggan')" class="cursor-pointer bg-white rounded-2xl p-3 border border-skysoft-100 shadow-2xs hover:border-skysoft-300 transition">
+            <div class="text-[11px] font-semibold text-slate-500">Terpasang</div>
+            <div class="font-display font-extrabold text-xl text-indigo-600 mt-0.5" id="onu-stat-active">0</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Aktif di pelanggan</div>
+          </div>
+          <div onclick="setOnuFilter('rusak_pemakaian')" class="cursor-pointer bg-white rounded-2xl p-3 border border-skysoft-100 shadow-2xs hover:border-skysoft-300 transition">
+            <div class="text-[11px] font-semibold text-slate-500">Rusak Pemakaian</div>
+            <div class="font-display font-extrabold text-xl text-rose-600 mt-0.5" id="onu-stat-broken">0</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Tidak layak pakai</div>
+          </div>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="onu-search" oninput="renderOnuTab()" placeholder="Cari No. ONU (CDTCAF...), nama pelanggan, teknisi, atau catatan..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400 focus:ring-2 focus:ring-skysoft-100" />
+        </div>
+
+        <!-- Filter Pills -->
+        <div id="onu-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- ONU List -->
+        <div id="onu-list-container" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: NOTA KWITANSI ==================== -->
+      <section id="tab-nota" class="tab-panel hidden space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-800">Nota Kwitansi</h2>
+            <p class="text-xs text-slate-500">Kontrol nomor urut per rim & verifikasi fisik diarsipkan</p>
+          </div>
+          <button onclick="openModal('modal-add-nota')" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i> Tambah Rim / Batch
+          </button>
+        </div>
+
+        <!-- Nota Summary Stats -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div onclick="setNotaFilter('all')" class="cursor-pointer bg-white rounded-2xl p-3 border border-skysoft-100 shadow-2xs hover:border-skysoft-300 transition">
+            <div class="text-[11px] font-semibold text-slate-500">Total Buku Nota</div>
+            <div class="font-display font-extrabold text-xl text-slate-800 mt-0.5" id="nota-stat-total">0</div>
+            <div class="text-[10px] text-slate-400 mt-0.5" id="nota-stat-gudang">0 di gudang</div>
+          </div>
+          <div onclick="setNotaFilter('belum_arsip')" class="cursor-pointer bg-white rounded-2xl p-3 border border-skysoft-100 shadow-2xs hover:border-skysoft-300 transition">
+            <div class="text-[11px] font-semibold text-slate-500">Belum Diarsipkan</div>
+            <div class="font-display font-extrabold text-xl text-amber-600 mt-0.5" id="nota-stat-unarchived">0</div>
+            <div class="text-[10px] text-slate-400 mt-0.5" id="nota-stat-tim">0 di tim lapangan</div>
+          </div>
+          <div onclick="setNotaFilter('diarsipkan')" class="cursor-pointer bg-white rounded-2xl p-3 border border-skysoft-100 shadow-2xs hover:border-skysoft-300 transition">
+            <div class="text-[11px] font-semibold text-slate-500">Selesai & Diarsipkan</div>
+            <div class="font-display font-extrabold text-xl text-emerald-600 mt-0.5" id="nota-stat-archived">0</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Fisik terverifikasi</div>
+          </div>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="nota-search" oninput="renderNotaTab()" placeholder="Cari nomor nota (misal: 04 atau 12) atau nama pemegang (Anggi)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400 focus:ring-2 focus:ring-skysoft-100" />
+        </div>
+
+        <!-- Filter Pills -->
+        <div id="nota-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Nota List -->
+        <div id="nota-list-container" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: KABEL DROPCORE ==================== -->
+      <section id="tab-dropcore" class="tab-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-800">Kabel Dropcore</h2>
+            <p class="text-xs text-slate-500">Stok per potongan ukuran (50m, 75m, 100m, 150m & kustom)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openDropcoreModal('masuk')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Stok Masuk
+            </button>
+            <button onclick="openDropcoreModal('keluar')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-skysoft-50 active:scale-95 text-skysoft-700 border border-skysoft-300 text-xs font-semibold transition">
+              <i data-lucide="minus-circle" class="w-3.5 h-3.5"></i> Stok Keluar
+            </button>
+          </div>
+        </div>
+
+        <!-- Dropcore Stock Cards -->
+        <div id="dropcore-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Dropcore Mutation History -->
+        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="font-display font-bold text-sm text-slate-800">Riwayat Mutasi Dropcore</h3>
+            <input type="text" id="dropcore-search" oninput="renderDropcoreTab()" placeholder="Cari teknisi / pelanggan / ukuran..." class="w-full sm:w-56 px-3 py-1.5 rounded-lg bg-skysoft-50 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+          </div>
+          <div id="dropcore-logs-list" class="space-y-2 max-h-[400px] overflow-y-auto">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: RIWAYAT & LAPORAN ==================== -->
+      <section id="tab-riwayat" class="tab-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display font-bold text-base text-slate-800">Riwayat & Laporan Kantor</h2>
+            <p class="text-xs text-slate-500">Audit mutasi harian & rekap stok siap kirim ke pusat</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="copyWhatsAppReport()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold shadow-xs transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Laporan WA
+            </button>
+            <button onclick="exportAllCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-skysoft-50 text-slate-700 border border-skysoft-200 text-xs font-semibold transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- WhatsApp Report Preview Card -->
+        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
+              <i data-lucide="message-square-text" class="w-4 h-4 text-skysoft-600"></i> Pratinjau Laporan Stok Harian (WhatsApp)
+            </h3>
+            <button onclick="copyWhatsAppReport()" class="text-xs font-semibold text-skysoft-600 hover:text-skysoft-700">
+              Salin Teks &rarr;
+            </button>
+          </div>
+          <pre id="wa-report-preview" class="p-3.5 rounded-xl bg-skysoft-50/80 border border-skysoft-100 font-mono text-[11px] text-slate-700 whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto"></pre>
+        </div>
+
+        <!-- Unified Audit Log Card -->
+        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
+              <i data-lucide="history" class="w-4 h-4 text-skysoft-600"></i> Log Audit Seluruh Mutasi
+            </h3>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button onclick="setAuditCategory('all')" data-audit-cat="all" class="audit-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-skysoft-600 text-white">Semua</button>
+              <button onclick="setAuditCategory('onu')" data-audit-cat="onu" class="audit-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-skysoft-50 text-slate-600 border border-skysoft-200">ONU/ONT</button>
+              <button onclick="setAuditCategory('nota')" data-audit-cat="nota" class="audit-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-skysoft-50 text-slate-600 border border-skysoft-200">Nota</button>
+              <button onclick="setAuditCategory('dropcore')" data-audit-cat="dropcore" class="audit-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-skysoft-50 text-slate-600 border border-skysoft-200">Dropcore</button>
+            </div>
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="audit-search" oninput="renderRiwayatTab()" placeholder="Cari aktivitas, nomor ONU, nomor nota, nama teknisi, atau user..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+          </div>
+
+          <div id="unified-audit-list" class="space-y-2 max-h-[420px] overflow-y-auto">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: USER & ATUR ==================== -->
+      <section id="tab-pengaturan" class="tab-panel hidden space-y-4">
+        <div>
+          <h2 class="font-display font-bold text-base text-slate-800">User, Laporan & Sinkronisasi</h2>
+          <p class="text-xs text-slate-500">Pengaturan multi-user ala A-POS, ekspor laporan & koneksi Firebase Cloud</p>
+        </div>
+
+        <!-- User List Card -->
+        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
+              <i data-lucide="users" class="w-4 h-4 text-skysoft-600"></i> Pengguna & Hak Akses Tab
+            </h3>
+            <button onclick="openUserFormModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold transition">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Tambah User
+            </button>
+          </div>
+          <div id="settings-users-list" class="space-y-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Laporan WA & Export CSV Card -->
+        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-skysoft-600"></i> Laporan Stok Harian & Export CSV
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">Salin laporan siap kirim ke grup WA atasan atau unduh spreadsheet CSV.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="copyWhatsAppReport()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold shadow-xs transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Laporan WA
+              </button>
+              <button onclick="exportAllCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-700 border border-skysoft-200 text-xs font-semibold transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+              </button>
+            </div>
+          </div>
+          <pre id="wa-report-preview" class="p-3.5 rounded-xl bg-skysoft-50/80 border border-skysoft-100 font-mono text-[11px] text-slate-700 whitespace-pre-wrap leading-relaxed max-h-52 overflow-y-auto"></pre>
+        </div>
+
+        <!-- Firebase Multi-Device Cloud Sync Card -->
+        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
+                <i data-lucide="cloud" class="w-4 h-4 text-skysoft-600"></i> Sinkronisasi Multi-Perangkat (Firebase Cloud)
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">Hubungkan ke Firebase Console agar data tersinkron real-time antara HP Android, Safari iPhone, dan PC kantor.</p>
+            </div>
+            <span id="firebase-conn-pill" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0">
+              Lokal Demo
+            </span>
+          </div>
+
+          <div class="bg-skysoft-50 rounded-xl p-3 border border-skysoft-100 text-xs text-slate-600 space-y-1.5">
+            <p class="font-semibold text-skysoft-800">Langkah menghubungkan Firebase Console:</p>
+            <ol class="list-decimal list-inside space-y-1 text-[11px]">
+              <li>Buka Project di Firebase Console &rarr; Project Settings &rarr; salin objek <code class="bg-white px-1.5 py-0.5 rounded border border-skysoft-200">firebaseConfig</code> (format JSON).</li>
+              <li>Pastikan <strong>Authentication (Anonymous)</strong> dan <strong>Cloud Firestore</strong> sudah aktif.</li>
+              <li>Tempel JSON di bawah lalu klik <strong>Simpan & Hubungkan Cloud</strong>.</li>
+            </ol>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Konfigurasi Firebase (JSON)</label>
+            <textarea id="firebase-config-input" rows="4" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full p-3 rounded-xl bg-slate-50 border border-skysoft-200 font-mono text-[11px] focus:outline-none focus:border-skysoft-400"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="saveFirebaseConfig()" class="px-4 py-2 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold transition">
+              Simpan & Hubungkan Cloud
+            </button>
+            <button onclick="disconnectFirebase()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">
+              Putuskan Cloud
+            </button>
+          </div>
+        </div>
+
+        <!-- Backup, Restore & Reset Card -->
+        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display font-bold text-sm text-slate-800">Backup, Restore & Reset Data</h3>
+            <p class="text-xs text-slate-500">Simpan cadangan file JSON, pulihkan data, atau reset ke contoh awal.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="downloadBackupJSON()" class="px-3 py-2 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-700 border border-skysoft-200 text-xs font-semibold transition">
+              Backup JSON
+            </button>
+            <label class="cursor-pointer px-3 py-2 rounded-xl bg-white hover:bg-skysoft-50 text-slate-700 border border-skysoft-200 text-xs font-semibold transition">
+              Restore JSON
+              <input type="file" accept=".json" onchange="restoreBackupJSON(event)" class="hidden" />
+            </label>
+            <button onclick="openConfirmModal('Reset Data ke Contoh Awal?', 'Semua perubahan data saat ini akan diganti dengan data contoh awal.', resetDemoData)" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition">
+              Reset Data Contoh
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar (Mobile & Desktop) -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-skysoft-200/80 shadow-[0_-4px_16px_rgba(14,165,233,0.06)] safe-bottom-nav">
+      <div id="bottom-nav-container" class="max-w-5xl mx-auto flex items-center justify-around px-2 py-2">
+        <!-- Populated dynamically -->
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal 1: Tambah Stok Masuk ONU / ONT -->
+  <div id="modal-add-onu" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-skysoft-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-bold text-base text-slate-800">Tambah Stok Masuk ONU / ONT</h3>
+        <button onclick="closeModal('modal-add-onu')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis / Sumber Stok Masuk</label>
+          <select id="onu-input-source" onchange="toggleOnuAddSourceFields()" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50 border border-skysoft-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-skysoft-400">
+            <option value="baru">Stok Baru (Input Massal / Per Box)</option>
+            <option value="tarikan">Tarikan Pelanggan (Input 1 per 1)</option>
+            <option value="bekas">Bekas / Eks-Pakai (Input 1 per 1)</option>
+          </select>
+        </div>
+
+        <!-- Mode A: Stok Baru (Bulk Paste) -->
+        <div id="onu-mode-bulk-wrap" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipe / Merk Perangkat</label>
+            <input type="text" id="onu-input-model-bulk" value="XPON C-DATA" placeholder="Contoh: XPON C-DATA / ZTE F609" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-slate-700">Daftar Nomor ONU / SN</label>
+              <span class="text-[10px] font-semibold text-skysoft-600">Bisa paste banyak (1 per baris)</span>
+            </div>
+            <textarea id="onu-input-bulk" rows="5" placeholder="Contoh:&#10;CDTCAF881201&#10;CDTCAF881202&#10;CDTCAF881203" class="w-full p-3 rounded-xl bg-skysoft-50/60 border border-skysoft-200 font-mono text-xs uppercase focus:outline-none focus:border-skysoft-400"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Supplier / Box (Opsional)</label>
+            <input type="text" id="onu-input-note-bulk" placeholder="Contoh: Kiriman Pusat Box #1 (20 pcs)" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+          </div>
+        </div>
+
+        <!-- Mode B: Tarikan Pelanggan / Bekas (Single Unit Input) -->
+        <div id="onu-mode-single-wrap" class="hidden space-y-3">
+          <div class="p-2.5 rounded-xl bg-skysoft-50 border border-skysoft-200/80 text-[11px] text-skysoft-800">
+            Mode input satuan (1 unit per simpan) agar nama eks-pelanggan & alasan tarikan tiap perangkat tercatat akurat.
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor ONU / SN (1 Perangkat)</label>
+            <input type="text" id="onu-input-single-sn" placeholder="Contoh: CDTCAF4942K5" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 font-mono text-xs font-bold uppercase focus:outline-none focus:border-skysoft-400" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tipe / Merk</label>
+              <input type="text" id="onu-input-model-single" value="XPON C-DATA" class="w-full px-3 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Kondisi Hasil Tarikan</label>
+              <select id="onu-input-condition" class="w-full px-3 py-2.5 rounded-xl bg-skysoft-50 border border-skysoft-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-skysoft-400">
+                <option value="bekas_tarikan">Layak Pakai (Siap Pakai)</option>
+                <option value="rusak_pemakaian">Rusak Pemakaian</option>
+              </select>
+            </div>
+          </div>
+          <div id="onu-single-customer-wrap">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Eks Pelanggan</label>
+            <input type="text" id="onu-input-customer" placeholder="Contoh: Ari / Ibu Rina - Jl. Pertambangan" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Teknisi Penarik / Pengambil</label>
+            <input type="text" id="onu-input-tech" placeholder="Contoh: Angga / Budi" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan / Catatan Tarikan</label>
+            <input type="text" id="onu-input-note-single" placeholder="Contoh: DC Belum Lunas / Pindah Alamat / Sudah dites normal" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button onclick="closeModal('modal-add-onu')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">Batal</button>
+          <button onclick="submitAddOnu()" class="flex-1 py-2.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold shadow-xs transition">Simpan Stok Masuk</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Update Status ONU -->
+  <div id="modal-update-onu" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-skysoft-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-skysoft-600" id="upd-onu-model">XPON C-DATA</span>
+          <h3 class="font-display font-bold text-base text-slate-800 font-mono" id="upd-onu-sn">CDTCAF000000</h3>
+        </div>
+        <button onclick="closeModal('modal-update-onu')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <input type="hidden" id="upd-onu-id" />
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Ubah Status Perangkat</label>
+          <select id="upd-onu-status" onchange="toggleOnuStatusFields()" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50 border border-skysoft-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-skysoft-400">
+            <option value="tersedia_baru">Tersedia Baru (Siap Pakai)</option>
+            <option value="bekas_tarikan">Bekas Tarikan Layak Pakai (Masuk Siap Pakai)</option>
+            <option value="dibawa_teknisi">Dibawa Teknisi (Belum Terpasang)</option>
+            <option value="dipakai_pelanggan">Dipakai Pelanggan (Terpasang)</option>
+            <option value="rusak_pemakaian">Rusak Pemakaian (Tidak Layak)</option>
+          </select>
+        </div>
+
+        <div id="field-onu-tech">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Teknisi / Penarik</label>
+          <input type="text" id="upd-onu-tech" placeholder="Contoh: Budi / Angga" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+
+        <div id="field-onu-customer">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pelanggan (Aktif / Eks-Pelanggan)</label>
+          <input type="text" id="upd-onu-customer" placeholder="Contoh: Ibu Rina - Jl. Pertambangan" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan / Keterangan</label>
+          <input type="text" id="upd-onu-note" placeholder="Contoh: PSB Baru / Tarikan putus sudah dites normal" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button onclick="deleteCurrentOnu()" class="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition">Hapus</button>
+          <div class="flex gap-2 flex-1 justify-end">
+            <button onclick="closeModal('modal-update-onu')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">Batal</button>
+            <button onclick="submitUpdateOnu()" class="px-5 py-2.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold shadow-xs transition">Simpan Status</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Input Stok Rim Nota Kwitansi Baru -->
+  <div id="modal-add-nota" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-skysoft-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-bold text-base text-slate-800">Tambah Rim / Batch Nota Kwitansi</h3>
+        <button onclick="closeModal('modal-add-nota')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <p class="text-xs text-slate-500">Masukkan rentang nomor urut buku nota (misalnya 1 rim berisi 30 buku: No. 31 sampai 60).</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Awal</label>
+            <input type="number" id="nota-input-start" value="31" min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs font-bold focus:outline-none focus:border-skysoft-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Akhir</label>
+            <input type="number" id="nota-input-end" value="60" min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs font-bold focus:outline-none focus:border-skysoft-400" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Label Batch / Rim (Opsional)</label>
+          <input type="text" id="nota-input-batch" placeholder="Contoh: Rim 2 (31-60)" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Pemegang Awal (Opsional — Kosongkan jika di Gudang)</label>
+          <input type="text" id="nota-input-init-holder" placeholder="Contoh: Anggi (Billing) — kosongkan jika masuk gudang" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button onclick="closeModal('modal-add-nota')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">Batal</button>
+          <button onclick="submitAddNotaBatch()" class="flex-1 py-2.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold shadow-xs transition">Generate Daftar Nota</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Serahkan / Ubah Pemegang Nota -->
+  <div id="modal-assign-nota" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-skysoft-200">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-skysoft-600">Serah Terima Buku Nota</span>
+          <h3 class="font-display font-bold text-base text-slate-800" id="assign-nota-title">Nota Kwitansi #01</h3>
+        </div>
+        <button onclick="closeModal('modal-assign-nota')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <input type="hidden" id="assign-nota-id" />
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pemegang (Tim Lapangan / Admin)</label>
+          <input type="text" id="assign-nota-holder" placeholder="Contoh: Anggi / Budi / Siti" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Divisi / Bagian</label>
+          <select id="assign-nota-divisi" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs font-semibold focus:outline-none focus:border-skysoft-400">
+            <option value="Admin Billing">Admin Billing</option>
+            <option value="Teknisi">Teknisi</option>
+            <option value="Marketing">Marketing</option>
+            <option value="Kolektor">Kolektor</option>
+          </select>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button onclick="closeModal('modal-assign-nota')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">Batal</button>
+          <button onclick="submitAssignNota()" class="flex-1 py-2.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold shadow-xs transition">Simpan Pemegang</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Transaksi Kabel Dropcore -->
+  <div id="modal-dropcore" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-skysoft-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-bold text-base text-slate-800" id="dc-modal-title">Catat Stok Masuk Dropcore</h3>
+        <button onclick="closeModal('modal-dropcore')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <input type="hidden" id="dc-tx-type" value="masuk" />
+
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ukuran Potongan</label>
+            <select id="dc-tx-size" onchange="toggleCustomDropcoreSize()" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs font-bold focus:outline-none focus:border-skysoft-400">
+              <option value="50">50 Meter</option>
+              <option value="75">75 Meter</option>
+              <option value="100" selected>100 Meter</option>
+              <option value="150">150 Meter</option>
+              <option value="custom">+ Ukuran Kustom...</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah (Pcs)</label>
+            <input type="number" id="dc-tx-qty" value="1" min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs font-bold focus:outline-none focus:border-skysoft-400" />
+          </div>
+        </div>
+
+        <div id="dc-custom-size-wrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Masukkan Ukuran Meter Kustom</label>
+          <input type="number" id="dc-tx-custom-size" min="10" placeholder="Contoh: 200" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs font-bold focus:outline-none focus:border-skysoft-400" />
+        </div>
+
+        <div id="dc-field-tech">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Teknisi / Pengambil</label>
+          <input type="text" id="dc-tx-tech" placeholder="Contoh: Budi / Angga" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+
+        <div id="dc-field-customer">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pelanggan (PSB / Maintenance)</label>
+          <input type="text" id="dc-tx-customer" placeholder="Contoh: Bpk. Hendra - Kolong" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan (Opsional)</label>
+          <input type="text" id="dc-tx-note" placeholder="Contoh: Kiriman pusat / Tarikan PSB baru" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button onclick="closeModal('modal-dropcore')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">Batal</button>
+          <button onclick="submitDropcoreTx()" class="flex-1 py-2.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold shadow-xs transition">Simpan Transaksi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 6: Tambah / Edit User & Hak Akses Tab -->
+  <div id="modal-user-form" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-skysoft-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-bold text-base text-slate-800" id="user-form-title">Tambah User Baru</h3>
+        <button onclick="closeModal('modal-user-form')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <input type="hidden" id="edit-user-id" />
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pengguna</label>
+          <input type="text" id="edit-user-name" placeholder="Contoh: Anggi / Budi (Teknisi)" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jabatan / Role</label>
+            <input type="text" id="edit-user-role" placeholder="Contoh: Admin Gudang" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">PIN Login (4 Angka)</label>
+            <input type="text" id="edit-user-pin" maxlength="4" pattern="[0-9]*" inputmode="numeric" placeholder="1234" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 font-mono text-xs font-bold tracking-widest focus:outline-none focus:border-skysoft-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-2">Hak Akses Tab Aplikasi</label>
+          <div class="space-y-2 bg-skysoft-50/70 p-3 rounded-xl border border-skysoft-100">
+            <label class="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+              <input type="checkbox" id="perm-dashboard" class="w-4 h-4 rounded accent-skysoft-600" checked />
+              <span>Dashboard (Ringkasan & Aksi Cepat)</span>
+            </label>
+            <label class="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+              <input type="checkbox" id="perm-onu" class="w-4 h-4 rounded accent-skysoft-600" checked />
+              <span>ONU / ONT (Perangkat & Tarikan)</span>
+            </label>
+            <label class="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+              <input type="checkbox" id="perm-nota" class="w-4 h-4 rounded accent-skysoft-600" checked />
+              <span>Nota Kwitansi (Kontrol & Arsip)</span>
+            </label>
+            <label class="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+              <input type="checkbox" id="perm-dropcore" class="w-4 h-4 rounded accent-skysoft-600" checked />
+              <span>Kabel Dropcore (50m - 150m)</span>
+            </label>
+            <label class="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+              <input type="checkbox" id="perm-pengaturan" class="w-4 h-4 rounded accent-skysoft-600" />
+              <span>User & Atur (Manajemen User, Laporan & Cloud)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button onclick="closeModal('modal-user-form')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">Batal</button>
+          <button onclick="submitUserForm()" class="flex-1 py-2.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold shadow-xs transition">Simpan User</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 7: Custom Confirmation Dialog -->
+  <div id="modal-confirm" class="fixed inset-0 z-[60] hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-xl border border-skysoft-200 text-center">
+      <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-3 border border-amber-200">
+        <i data-lucide="alert-circle" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-display font-bold text-base text-slate-800" id="confirm-title">Konfirmasi</h3>
+      <p class="text-xs text-slate-500 mt-1" id="confirm-message">Apakah Anda yakin?</p>
+      <div class="mt-4 flex gap-2">
+        <button onclick="closeModal('modal-confirm')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">Batal</button>
+        <button id="confirm-yes-btn" class="flex-1 py-2.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold shadow-xs transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT & FIREBASE SYNC ENGINE ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    // ==================== STATE & DEFAULT SEED DATA ====================
+    const STORAGE_KEY = 'proxinet_gudang_state_v2';
+    const FB_CONFIG_KEY = 'proxinet_gudang_fb_config';
+
+    let currentUser = null;
+    let selectedLoginUser = null;
+    let currentPinInput = '';
+    let activeTab = 'dashboard';
+    let onuFilter = 'tersedia_all';
+    let notaFilter = 'belum_arsip';
+
+    let db = null;
+    let auth = null;
+    let isCloudConnected = false;
+    let unsubscribeSnapshot = null;
+    let isRemoteUpdate = false;
+
+    const DEFAULT_STATE = {
+      users: [
+        {
+          id: 'u-admin',
+          name: 'Admin Gudang',
+          role: 'Admin Utama',
+          pin: '1234',
+          permissions: { dashboard: true, onu: true, nota: true, dropcore: true, pengaturan: true }
+        },
+        {
+          id: 'u-teknisi',
+          name: 'Tim Teknisi',
+          role: 'Lapangan / PSB',
+          pin: '1111',
+          permissions: { dashboard: true, onu: true, nota: false, dropcore: true, pengaturan: false }
+        },
+        {
+          id: 'u-billing',
+          name: 'Anggi (Billing)',
+          role: 'Admin Billing',
+          pin: '2222',
+          permissions: { dashboard: true, onu: false, nota: true, dropcore: false, pengaturan: false }
+        }
+      ],
+      onus: [
+        { id: 'onu-1', sn: 'CDTCAF901201', model: 'XPON C-DATA', status: 'tersedia_baru', tech: '', customer: '', note: 'Stok baru dari supplier Box #1', updatedAt: '2026-12-05 08:30' },
+        { id: 'onu-2', sn: 'CDTCAF901202', model: 'XPON C-DATA', status: 'tersedia_baru', tech: '', customer: '', note: 'Stok baru dari supplier Box #1', updatedAt: '2026-12-05 08:30' },
+        { id: 'onu-3', sn: 'CDTCAF901203', model: 'XPON C-DATA', status: 'tersedia_baru', tech: '', customer: '', note: 'Stok baru dari supplier Box #1', updatedAt: '2026-12-05 08:30' },
+        { id: 'onu-4', sn: 'CDTCAF4942K5', model: 'XPON C-DATA', status: 'bekas_tarikan', tech: 'Angga', customer: 'Eks: Ari', note: 'DC Belum Lunas - Sudah dites normal', updatedAt: '2026-12-05 11:44' },
+        { id: 'onu-5', sn: 'CDTCAF884519', model: 'XPON C-DATA', status: 'bekas_tarikan', tech: 'Budi', customer: 'Eks: Ibu Siska', note: 'Pindah alamat - Siap pakai ulang', updatedAt: '2026-12-04 14:20' },
+        { id: 'onu-6', sn: 'CDTCAF901188', model: 'XPON C-DATA', status: 'dibawa_teknisi', tech: 'Budi', customer: '', note: 'Ambil pagi buat PSB Sei Lakam', updatedAt: '2026-12-05 09:10' },
+        { id: 'onu-7', sn: 'CDTCAF901150', model: 'XPON C-DATA', status: 'dipakai_pelanggan', tech: 'Angga', customer: 'Bpk. Hendra - Kolong', note: 'Terpasang PSB baru', updatedAt: '2026-12-03 15:40' },
+        { id: 'onu-8', sn: 'CDTCAF870012', model: 'XPON C-DATA', status: 'rusak_pemakaian', tech: 'Budi', customer: 'Eks: Toko Maju', note: 'LOS merah / port PON mati kena petir', updatedAt: '2026-12-02 11:00' }
+      ],
+      notas: [
+        { id: 'nota-1', number: 1, batch: 'Rim 1 (1-30)', status: 'diarsipkan', holder: 'Anggi (Billing)', divisi: 'Admin Billing', takenAt: '2026-11-20', archivedAt: '2026-11-28 16:00' },
+        { id: 'nota-2', number: 2, batch: 'Rim 1 (1-30)', status: 'diarsipkan', holder: 'Anggi (Billing)', divisi: 'Admin Billing', takenAt: '2026-11-25', archivedAt: '2026-12-01 14:20' },
+        { id: 'nota-3', number: 3, batch: 'Rim 1 (1-30)', status: 'di_tim', holder: 'Anggi (Billing)', divisi: 'Admin Billing', takenAt: '2026-12-02', archivedAt: '' },
+        { id: 'nota-4', number: 4, batch: 'Rim 1 (1-30)', status: 'di_tim', holder: 'Budi', divisi: 'Teknisi', takenAt: '2026-12-03', archivedAt: '' },
+        { id: 'nota-5', number: 5, batch: 'Rim 1 (1-30)', status: 'di_tim', holder: 'Siti', divisi: 'Marketing', takenAt: '2026-12-04', archivedAt: '' },
+        { id: 'nota-6', number: 6, batch: 'Rim 1 (1-30)', status: 'di_gudang', holder: '', divisi: '', takenAt: '', archivedAt: '' },
+        { id: 'nota-7', number: 7, batch: 'Rim 1 (1-30)', status: 'di_gudang', holder: '', divisi: '', takenAt: '', archivedAt: '' },
+        { id: 'nota-8', number: 8, batch: 'Rim 1 (1-30)', status: 'di_gudang', holder: '', divisi: '', takenAt: '', archivedAt: '' },
+        { id: 'nota-9', number: 9, batch: 'Rim 1 (1-30)', status: 'di_gudang', holder: '', divisi: '', takenAt: '', archivedAt: '' },
+        { id: 'nota-10', number: 10, batch: 'Rim 1 (1-30)', status: 'di_gudang', holder: '', divisi: '', takenAt: '', archivedAt: '' }
+      ],
+      dropcoreStock: {
+        '50': 8,
+        '75': 5,
+        '100': 12,
+        '150': 4
+      },
+      dropcoreLogs: [
+        { id: 'dc-1', type: 'keluar', size: '100', qty: 2, tech: 'Budi', customer: 'Bpk. Hendra - Kolong', note: 'PSB Baru', date: '2026-12-05 09:15', by: 'Admin Gudang' },
+        { id: 'dc-2', type: 'masuk', size: '50', qty: 10, tech: '', customer: '', note: 'Kiriman supplier pusat', date: '2026-12-04 10:00', by: 'Admin Gudang' },
+        { id: 'dc-3', type: 'keluar', size: '75', qty: 1, tech: 'Angga', customer: 'Ibu Dewi - Sei Lakam', note: 'Maintenance kabel putus', date: '2026-12-03 14:30', by: 'Admin Gudang' }
+      ],
+      activities: [
+        { id: 'act-1', category: 'onu', text: 'Tarikan 1 unit ONU CDTCAF4942K5 (Eks: Ari) oleh Angga → Bekas Tarikan Layak Pakai', time: '2026-12-05 11:44', user: 'Admin Gudang' },
+        { id: 'act-2', category: 'dropcore', text: 'Budi mengambil 2 pcs Dropcore 100m untuk Bpk. Hendra - Kolong (PSB Baru)', time: '2026-12-05 09:15', user: 'Admin Gudang' },
+        { id: 'act-3', category: 'onu', text: 'ONU CDTCAF901188 dibawa teknisi Budi', time: '2026-12-05 09:10', user: 'Admin Gudang' },
+        { id: 'act-4', category: 'nota', text: 'Nota #05 diserahkan ke Siti (Marketing)', time: '2026-12-04 15:00', user: 'Admin Gudang' }
+      ]
+    };
+
+    let appState = loadLocalState();
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const merged = { ...DEFAULT_STATE, ...parsed };
+          merged.users = (merged.users || []).map(u => ({
+            ...u,
+            permissions: {
+              dashboard: u.permissions?.dashboard !== undefined ? u.permissions.dashboard : true,
+              onu: !!u.permissions?.onu,
+              nota: !!u.permissions?.nota,
+              dropcore: !!u.permissions?.dropcore,
+              pengaturan: !!u.permissions?.pengaturan
+            }
+          }));
+          return merged;
+        }
+      } catch (e) {
+        console.error('Gagal memuat state lokal:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    async function persistState(activityMessage = null, category = 'onu') {
+      if (activityMessage && currentUser) {
+        appState.activities.unshift({
+          id: 'act-' + Date.now(),
+          category,
+          text: activityMessage,
+          time: getNowString(),
+          user: currentUser.name
+        });
+        if (appState.activities.length > 80) {
+          appState.activities = appState.activities.slice(0, 80);
+        }
+      }
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Local mirror skipped:', e);
+      }
+
+      if (isCloudConnected && db && !isRemoteUpdate) {
+        try {
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'proxinet-gudang-tbk';
+          const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'warehouse_state', 'main');
+          await setDoc(docRef, {
+            payload: JSON.stringify(appState),
+            updatedAt: new Date().toISOString()
+          });
+        } catch (err) {
+          console.error('Firestore sync error:', err);
+          showToast('Gagal sinkron ke cloud, tersimpan lokal.', 'error');
+        }
+      }
+    }
+
+    // ==================== FIREBASE CONNECTION ====================
+    async function initFirebaseFromSavedConfig() {
+      let configObj = null;
+
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          configObj = JSON.parse(__firebase_config);
+        } catch (e) {}
+      }
+
+      if (!configObj) {
+        const savedCfg = localStorage.getItem(FB_CONFIG_KEY);
+        if (savedCfg) {
+          try {
+            configObj = JSON.parse(savedCfg);
+            const inputEl = document.getElementById('firebase-config-input');
+            if (inputEl) inputEl.value = savedCfg;
+          } catch (e) {}
+        }
+      }
+
+      if (!configObj || !configObj.apiKey) {
+        updateCloudUI(false);
+        return;
+      }
+
+      try {
+        const app = initializeApp(configObj);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        isCloudConnected = true;
+        updateCloudUI(true);
+
+        if (unsubscribeSnapshot) unsubscribeSnapshot();
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'proxinet-gudang-tbk';
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'warehouse_state', 'main');
+
+        unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
+          if (snap.exists() && snap.data().payload) {
+            try {
+              isRemoteUpdate = true;
+              const remoteData = JSON.parse(snap.data().payload);
+              appState = { ...DEFAULT_STATE, ...remoteData };
+              appState.users = (appState.users || []).map(u => ({
+                ...u,
+                permissions: {
+                  dashboard: u.permissions?.dashboard !== undefined ? u.permissions.dashboard : true,
+                  onu: !!u.permissions?.onu,
+                  nota: !!u.permissions?.nota,
+                  dropcore: !!u.permissions?.dropcore,
+                  pengaturan: !!u.permissions?.pengaturan
+                }
+              }));
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+              renderLoginUsers();
+              if (currentUser) refreshAllViews();
+            } catch (parseErr) {
+              console.error('Parse remote error:', parseErr);
+            } finally {
+              isRemoteUpdate = false;
+            }
+          } else {
+            persistState();
+          }
+        }, (error) => {
+          console.error('onSnapshot error:', error);
+          isCloudConnected = false;
+          updateCloudUI(false);
+        });
+      } catch (err) {
+        console.error('Firebase init failed:', err);
+        isCloudConnected = false;
+        updateCloudUI(false);
+      }
+    }
+
+    function updateCloudUI(connected) {
+      const loginDot = document.getElementById('sync-dot-login');
+      const loginLbl = document.getElementById('sync-label-login');
+      const headerBadge = document.getElementById('cloud-status-badge');
+      const settingsPill = document.getElementById('firebase-conn-pill');
+
+      if (connected) {
+        if (loginDot) loginDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        if (loginLbl) loginLbl.textContent = 'Cloud Sync Real-Time Aktif';
+        if (headerBadge) {
+          headerBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Sync Real-Time';
+        }
+        if (settingsPill) {
+          settingsPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          settingsPill.textContent = 'Cloud Sync Real-Time';
+        }
+      } else {
+        if (loginDot) loginDot.className = 'w-2 h-2 rounded-full bg-skysoft-500';
+        if (loginLbl) loginLbl.textContent = 'Lokal Demo Siap';
+        if (headerBadge) {
+          headerBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-skysoft-100 text-skysoft-700';
+          headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-skysoft-500"></span> Lokal Demo';
+        }
+        if (settingsPill) {
+          settingsPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600';
+          settingsPill.textContent = 'Lokal Demo';
+        }
+      }
+    }
+
+    window.saveFirebaseConfig = function () {
+      const raw = document.getElementById('firebase-config-input').value.trim();
+      if (!raw) {
+        showToast('Tempel konfigurasi JSON Firebase terlebih dahulu.', 'error');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.projectId) {
+          showToast('Format JSON tidak valid (butuh apiKey & projectId).', 'error');
+          return;
+        }
+        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed));
+        showToast('Menghubungkan ke Firebase Cloud...', 'success');
+        initFirebaseFromSavedConfig();
+      } catch (e) {
+        showToast('Format JSON salah, periksa tanda kutip dan kurung kurawal.', 'error');
+      }
+    };
+
+    window.disconnectFirebase = function () {
+      localStorage.removeItem(FB_CONFIG_KEY);
+      document.getElementById('firebase-config-input').value = '';
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      isCloudConnected = false;
+      updateCloudUI(false);
+      showToast('Koneksi Cloud diputus. Kembali ke mode lokal.', 'info');
+    };
+
+    // ==================== HELPERS ====================
+    function getNowString() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getTodayDate() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function formatNotaNum(num) {
+      return String(num).padStart(2, '0');
+    }
+
+    window.showToast = function (message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-slate-800 text-white border-skysoft-400',
+        error: 'bg-rose-600 text-white border-rose-400',
+        info: 'bg-skysoft-700 text-white border-skysoft-300'
+      };
+      el.className = `px-4 py-2.5 rounded-2xl shadow-lg border text-xs font-semibold flex items-center justify-between gap-2 transition-all duration-300 ${styles[type] || styles.success}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    };
+
+    window.openModal = function (id) {
+      document.getElementById(id).classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeModal = function (id) {
+      document.getElementById(id).classList.add('hidden');
+    };
+
+    window.openConfirmModal = function (title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const btn = document.getElementById('confirm-yes-btn');
+      btn.onclick = () => {
+        closeModal('modal-confirm');
+        onConfirm();
+      };
+      openModal('modal-confirm');
+    };
+
+    // ==================== LOGIN & PIN LOGIC ====================
+    function renderLoginUsers() {
+      const list = document.getElementById('user-select-list');
+      list.innerHTML = appState.users.map(u => {
+        const initial = (u.name || 'U').charAt(0).toUpperCase();
+        const perms = u.permissions || {};
+        const allowedCount = TAB_META.filter(t => perms[t.key]).length;
+        return `
+          <button onclick="selectUserForLogin('${u.id}')" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-skysoft-50 hover:bg-skysoft-100/80 active:scale-[0.99] border border-skysoft-200/80 transition text-left">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-white text-skysoft-600 font-display font-bold text-sm flex items-center justify-center border border-skysoft-200 shrink-0">
+                ${initial}
+              </div>
+              <div class="min-w-0">
+                <div class="font-display font-bold text-sm text-slate-800 truncate">${u.name}</div>
+                <div class="text-[11px] text-slate-500 truncate">${u.role} · ${allowedCount} Tab Akses</div>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-skysoft-600 shrink-0"></i>
+          </button>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    window.selectUserForLogin = function (userId) {
+      const user = appState.users.find(u => u.id === userId);
+      if (!user) return;
+      selectedLoginUser = user;
+      currentPinInput = '';
+      updatePinDots();
+      document.getElementById('pin-error-msg').textContent = '';
+      document.getElementById('selected-user-avatar').textContent = user.name.charAt(0).toUpperCase();
+      document.getElementById('selected-user-name').textContent = user.name;
+      document.getElementById('selected-user-role').textContent = user.role;
+
+      document.getElementById('login-step-user').classList.add('hidden');
+      document.getElementById('login-step-pin').classList.remove('hidden');
+    };
+
+    window.backToUserSelect = function () {
+      selectedLoginUser = null;
+      currentPinInput = '';
+      document.getElementById('login-step-pin').classList.add('hidden');
+      document.getElementById('login-step-user').classList.remove('hidden');
+    };
+
+    window.pressPin = function (digit) {
+      if (!selectedLoginUser || currentPinInput.length >= 4) return;
+      currentPinInput += digit;
+      updatePinDots();
+
+      if (currentPinInput.length === 4) {
+        if (currentPinInput === String(selectedLoginUser.pin)) {
+          completeLogin(selectedLoginUser);
+        } else {
+          const dots = document.getElementById('pin-dots-container');
+          dots.classList.add('animate-shake');
+          document.getElementById('pin-error-msg').textContent = 'PIN salah, silakan coba lagi.';
+          setTimeout(() => {
+            dots.classList.remove('animate-shake');
+            currentPinInput = '';
+            updatePinDots();
+          }, 420);
+        }
+      }
+    };
+
+    window.backspacePin = function () {
+      currentPinInput = currentPinInput.slice(0, -1);
+      document.getElementById('pin-error-msg').textContent = '';
+      updatePinDots();
+    };
+
+    window.clearPin = function () {
+      currentPinInput = '';
+      document.getElementById('pin-error-msg').textContent = '';
+      updatePinDots();
+    };
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll('#pin-dots-container .pin-dot');
+      dots.forEach((dot, idx) => {
+        if (idx < currentPinInput.length) {
+          dot.classList.add('filled');
+        } else {
+          dot.classList.remove('filled');
+        }
+      });
+    }
+
+    function completeLogin(user) {
+      currentUser = user;
+      document.getElementById('header-user-name').textContent = user.name;
+      document.getElementById('header-user-role').textContent = user.role;
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+
+      buildNavigation();
+
+      const perms = user.permissions || {};
+      const order = ['dashboard', 'onu', 'nota', 'dropcore', 'pengaturan'];
+      const firstAllowed = order.find(t => perms[t]) || 'dashboard';
+      switchTab(firstAllowed);
+      showToast(`Halo, ${user.name}!`, 'success');
+    }
+
+    window.logoutUser = function () {
+      currentUser = null;
+      selectedLoginUser = null;
+      currentPinInput = '';
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('login-step-pin').classList.add('hidden');
+      document.getElementById('login-step-user').classList.remove('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      renderLoginUsers();
+    };
+
+    // ==================== NAVIGATION & PERMISSIONS ====================
+    const TAB_META = [
+      { key: 'dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: 'layout-dashboard' },
+      { key: 'onu', label: 'ONU / ONT', shortLabel: 'ONU / ONT', icon: 'router' },
+      { key: 'nota', label: 'Nota Kwitansi', shortLabel: 'Nota', icon: 'receipt' },
+      { key: 'dropcore', label: 'Kabel Dropcore', shortLabel: 'Dropcore', icon: 'cable' },
+      { key: 'pengaturan', label: 'User & Atur', shortLabel: 'User & Atur', icon: 'settings' }
+    ];
+
+    function buildNavigation() {
+      const perms = (currentUser && currentUser.permissions) || {};
+      const allowedTabs = TAB_META.filter(t => perms[t.key]);
+
+      const bottomNav = document.getElementById('bottom-nav-container');
+      bottomNav.innerHTML = allowedTabs.map(t => `
+        <button onclick="switchTab('${t.key}')" data-nav-key="${t.key}" class="nav-btn flex-1 max-w-[140px] flex flex-col items-center justify-center py-1.5 px-1.5 rounded-2xl text-slate-400 hover:text-skysoft-600 transition">
+          <i data-lucide="${t.icon}" class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5"></i>
+          <span class="text-[10px] sm:text-xs font-semibold leading-tight truncate max-w-full">${t.shortLabel}</span>
+        </button>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    window.switchTab = function (tabKey) {
+      const perms = (currentUser && currentUser.permissions) || {};
+      if (!perms[tabKey]) {
+        showToast('Anda tidak memiliki hak akses ke tab ini.', 'error');
+        return;
+      }
+
+      activeTab = tabKey;
+
+      document.querySelectorAll('.tab-panel').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabKey}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.navKey === tabKey) {
+          btn.classList.remove('text-slate-400');
+          btn.classList.add('text-skysoft-700', 'bg-skysoft-100/90');
+        } else {
+          btn.classList.add('text-slate-400');
+          btn.classList.remove('text-skysoft-700', 'bg-skysoft-100/90');
+        }
+      });
+
+      refreshAllViews();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function refreshAllViews() {
+      renderDashboardTab();
+      renderOnuTab();
+      renderNotaTab();
+      renderDropcoreTab();
+      renderSettingsTab();
+      lucide.createIcons();
+    }
+
+    // ==================== TAB 1: DASHBOARD LOGIC ====================
+    function renderDashboardTab() {
+      const dateEl = document.getElementById('dash-today-date');
+      if (dateEl) dateEl.textContent = getTodayDate();
+
+      const onus = appState.onus || [];
+      const onuNew = onus.filter(o => o.status === 'tersedia_baru').length;
+      const onuRefurb = onus.filter(o => o.status === 'bekas_tarikan').length;
+      const onuTech = onus.filter(o => o.status === 'dibawa_teknisi').length;
+      const onuActive = onus.filter(o => o.status === 'dipakai_pelanggan').length;
+
+      document.getElementById('dash-onu-ready').textContent = onuNew + onuRefurb;
+      document.getElementById('dash-onu-new').textContent = `${onuNew} Baru`;
+      document.getElementById('dash-onu-refurb').textContent = `${onuRefurb} Tarikan`;
+      document.getElementById('dash-onu-tech').textContent = `${onuTech} dibawa teknisi`;
+      document.getElementById('dash-onu-active').textContent = `${onuActive} terpasang`;
+
+      const notas = appState.notas || [];
+      const notaTim = notas.filter(n => n.status === 'di_tim').length;
+      const notaGudang = notas.filter(n => n.status === 'di_gudang').length;
+      const notaArsip = notas.filter(n => n.status === 'diarsipkan').length;
+
+      document.getElementById('dash-nota-unarchived').textContent = notaTim + notaGudang;
+      document.getElementById('dash-nota-tim').textContent = `${notaTim} di tim lapangan`;
+      document.getElementById('dash-nota-gudang').textContent = `${notaGudang} di gudang`;
+      document.getElementById('dash-nota-archived').textContent = `${notaArsip} selesai & arsip`;
+
+      const dc = appState.dropcoreStock || {};
+      const standardSizes = ['50', '75', '100', '150'];
+      let totalPcs = 0;
+      let totalMeters = 0;
+      Object.entries(dc).forEach(([sz, qty]) => {
+        const q = Number(qty || 0);
+        totalPcs += q;
+        totalMeters += q * Number(sz);
+      });
+
+      document.getElementById('dash-dc-total-pcs').innerHTML = `${totalPcs} <span class="text-sm font-semibold text-slate-400">pcs</span>`;
+      document.getElementById('dash-dc-total-meters').textContent = `Est. ${totalMeters.toLocaleString('id-ID')} meter`;
+      document.getElementById('dash-dc-mini-breakdown').innerHTML = standardSizes.map(s => `
+        <div class="bg-skysoft-50 border border-skysoft-100 rounded-lg py-1 px-1">
+          <div class="text-slate-400 text-[9px]">${s}m</div>
+          <div class="text-slate-800 font-bold">${dc[s] || 0}</div>
+        </div>
+      `).join('');
+
+      const logsEl = document.getElementById('dash-recent-logs');
+      const acts = (appState.activities || []).slice(0, 12);
+      if (acts.length === 0) {
+        logsEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Belum ada aktivitas tercatat.</p>`;
+      } else {
+        logsEl.innerHTML = acts.map(a => `
+          <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-skysoft-50/70 border border-skysoft-100/80">
+            <div class="w-2 h-2 rounded-full bg-skysoft-500 mt-1.5 shrink-0"></div>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs text-slate-700 leading-snug">${a.text}</p>
+              <span class="text-[10px] text-slate-400">${a.time} · oleh ${a.user}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    window.goToOnuFilter = function (filterKey) {
+      onuFilter = filterKey;
+      switchTab('onu');
+    };
+
+    window.goToNotaFilter = function (filterKey) {
+      notaFilter = filterKey;
+      switchTab('nota');
+    };
+
+    // ==================== TAB 2: ONU / ONT LOGIC ====================
+    const ONU_STATUS_META = {
+      tersedia_baru: { label: 'Tersedia Baru', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      bekas_tarikan: { label: 'Bekas Tarikan Layak Pakai', badge: 'bg-skysoft-100 text-skysoft-700 border-skysoft-300' },
+      dibawa_teknisi: { label: 'Dibawa Teknisi', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+      dipakai_pelanggan: { label: 'Dipakai Pelanggan', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+      rusak_pemakaian: { label: 'Rusak Pemakaian', badge: 'bg-rose-50 text-rose-700 border-rose-200' }
+    };
+
+    function renderOnuTab() {
+      const onus = appState.onus || [];
+      const q = (document.getElementById('onu-search')?.value || '').toLowerCase().trim();
+
+      const newCount = onus.filter(o => o.status === 'tersedia_baru').length;
+      const refurbCount = onus.filter(o => o.status === 'bekas_tarikan').length;
+      const readyTotal = newCount + refurbCount;
+      const techCount = onus.filter(o => o.status === 'dibawa_teknisi').length;
+      const activeCount = onus.filter(o => o.status === 'dipakai_pelanggan').length;
+      const brokenCount = onus.filter(o => o.status === 'rusak_pemakaian').length;
+
+      document.getElementById('onu-stat-ready').textContent = readyTotal;
+      document.getElementById('onu-stat-ready-sub').textContent = `${newCount} Baru + ${refurbCount} Tarikan`;
+      document.getElementById('onu-stat-tech').textContent = techCount;
+      document.getElementById('onu-stat-active').textContent = activeCount;
+      document.getElementById('onu-stat-broken').textContent = brokenCount;
+
+      const pills = [
+        { key: 'tersedia_all', label: `Semua Siap Pakai (${readyTotal})` },
+        { key: 'tersedia_baru', label: `Baru (${newCount})` },
+        { key: 'bekas_tarikan', label: `Bekas Tarikan (${refurbCount})` },
+        { key: 'dibawa_teknisi', label: `Dibawa Teknisi (${techCount})` },
+        { key: 'dipakai_pelanggan', label: `Terpasang (${activeCount})` },
+        { key: 'rusak_pemakaian', label: `Rusak (${brokenCount})` },
+        { key: 'all', label: `Semua (${onus.length})` }
+      ];
+
+      document.getElementById('onu-filter-pills').innerHTML = pills.map(p => `
+        <button onclick="setOnuFilter('${p.key}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${onuFilter === p.key ? 'bg-skysoft-600 text-white border-skysoft-600 shadow-2xs' : 'bg-white text-slate-600 border-skysoft-200 hover:bg-skysoft-50'}">
+          ${p.label}
+        </button>
+      `).join('');
+
+      const filtered = onus.filter(o => {
+        let passFilter = true;
+        if (onuFilter === 'tersedia_all') {
+          passFilter = (o.status === 'tersedia_baru' || o.status === 'bekas_tarikan');
+        } else if (onuFilter !== 'all') {
+          passFilter = (o.status === onuFilter);
+        }
+
+        if (!passFilter) return false;
+        if (!q) return true;
+        return (
+          (o.sn || '').toLowerCase().includes(q) ||
+          (o.model || '').toLowerCase().includes(q) ||
+          (o.customer || '').toLowerCase().includes(q) ||
+          (o.tech || '').toLowerCase().includes(q) ||
+          (o.note || '').toLowerCase().includes(q)
+        );
+      });
+
+      const listEl = document.getElementById('onu-list-container');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-skysoft-100">
+            <p class="text-xs font-semibold text-slate-500">Tidak ada unit ONU yang cocok dengan filter/pencarian ini.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(o => {
+        const meta = ONU_STATUS_META[o.status] || ONU_STATUS_META.tersedia_baru;
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-skysoft-100 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-mono font-bold text-sm text-slate-800">${o.sn}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-semibold">${o.model}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.badge}">${meta.label}</span>
+              </div>
+              <div class="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                ${o.customer ? `<span>Pelanggan: <strong class="text-slate-800">${o.customer}</strong></span>` : ''}
+                ${o.tech ? `<span>Teknisi: <strong class="text-skysoft-700">${o.tech}</strong></span>` : ''}
+              </div>
+              ${o.note ? `<p class="text-[11px] text-slate-500">${o.note}</p>` : ''}
+              <p class="text-[10px] text-slate-400">Update: ${o.updatedAt || '-'}</p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="openUpdateOnuModal('${o.id}')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-700 border border-skysoft-200 text-xs font-semibold transition">
+                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Ubah Status
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.setOnuFilter = function (f) {
+      onuFilter = f;
+      renderOnuTab();
+      lucide.createIcons();
+    };
+
+    window.openAddOnuModal = function () {
+      document.getElementById('onu-input-source').value = 'baru';
+      document.getElementById('onu-input-bulk').value = '';
+      document.getElementById('onu-input-note-bulk').value = '';
+      document.getElementById('onu-input-single-sn').value = '';
+      document.getElementById('onu-input-condition').value = 'bekas_tarikan';
+      document.getElementById('onu-input-customer').value = '';
+      document.getElementById('onu-input-tech').value = '';
+      document.getElementById('onu-input-note-single').value = '';
+      toggleOnuAddSourceFields();
+      openModal('modal-add-onu');
+    };
+
+    window.toggleOnuAddSourceFields = function () {
+      const source = document.getElementById('onu-input-source').value;
+      const bulkWrap = document.getElementById('onu-mode-bulk-wrap');
+      const singleWrap = document.getElementById('onu-mode-single-wrap');
+      const custWrap = document.getElementById('onu-single-customer-wrap');
+
+      if (source === 'baru') {
+        bulkWrap.classList.remove('hidden');
+        singleWrap.classList.add('hidden');
+      } else {
+        bulkWrap.classList.add('hidden');
+        singleWrap.classList.remove('hidden');
+        if (source === 'tarikan') {
+          custWrap.classList.remove('hidden');
+        } else {
+          custWrap.classList.add('hidden');
+        }
+      }
+    };
+
+    window.submitAddOnu = function () {
+      const source = document.getElementById('onu-input-source').value;
+      const existingBySn = new Map((appState.onus || []).map((o, idx) => [o.sn.toUpperCase(), idx]));
+
+      // MODE 1: STOK BARU (BULK PASTE)
+      if (source === 'baru') {
+        const model = document.getElementById('onu-input-model-bulk').value.trim() || 'XPON C-DATA';
+        const rawBulk = document.getElementById('onu-input-bulk').value.trim();
+        const note = document.getElementById('onu-input-note-bulk').value.trim() || 'Stok baru masuk gudang';
+
+        if (!rawBulk) {
+          showToast('Masukkan minimal 1 nomor ONU / SN.', 'error');
+          return;
+        }
+
+        const lines = [...new Set(rawBulk.split(/\r?\n/).map(s => s.trim().toUpperCase()).filter(Boolean))];
+        let added = 0;
+        let skipped = 0;
+
+        lines.forEach(sn => {
+          if (existingBySn.has(sn)) {
+            skipped++;
+          } else {
+            appState.onus.unshift({
+              id: 'onu-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              sn,
+              model,
+              status: 'tersedia_baru',
+              tech: '',
+              customer: '',
+              note,
+              updatedAt: getNowString()
+            });
+            added++;
+          }
+        });
+
+        closeModal('modal-add-onu');
+        if (added > 0) {
+          persistState(`Stok masuk ${added} unit ONU baru (${model})`, 'onu');
+          showToast(`${added} unit ONU baru ditambahkan${skipped > 0 ? ` (${skipped} duplikat dilewati)` : ''}.`, 'success');
+        } else {
+          showToast('Semua nomor ONU tersebut sudah terdaftar di sistem.', 'error');
+        }
+        refreshAllViews();
+        return;
+      }
+
+      // MODE 2: TARIKAN PELANGGAN / BEKAS (1 PER 1)
+      const sn = document.getElementById('onu-input-single-sn').value.trim().toUpperCase();
+      const model = document.getElementById('onu-input-model-single').value.trim() || 'XPON C-DATA';
+      const condition = document.getElementById('onu-input-condition').value;
+      const customerInput = document.getElementById('onu-input-customer').value.trim();
+      const techInput = document.getElementById('onu-input-tech').value.trim();
+      const noteInput = document.getElementById('onu-input-note-single').value.trim();
+
+      if (!sn) {
+        showToast('Masukkan Nomor ONU / SN perangkat.', 'error');
+        return;
+      }
+      if (source === 'tarikan' && !customerInput) {
+        showToast('Isi nama eks-pelanggan agar riwayat tarikan jelas.', 'error');
+        return;
+      }
+
+      const targetStatus = condition === 'rusak_pemakaian' ? 'rusak_pemakaian' : 'bekas_tarikan';
+      const formattedCustomer = customerInput
+        ? (/^eks[:\s]/i.test(customerInput) ? customerInput : `Eks: ${customerInput}`)
+        : '';
+      const defaultNote = source === 'tarikan'
+        ? (targetStatus === 'rusak_pemakaian' ? 'Tarikan pelanggan (rusak pemakaian)' : 'Tarikan pelanggan (layak pakai)')
+        : (targetStatus === 'rusak_pemakaian' ? 'Unit bekas (rusak pemakaian)' : 'Unit bekas layak pakai');
+      const finalNote = noteInput || defaultNote;
+
+      if (existingBySn.has(sn)) {
+        const idx = existingBySn.get(sn);
+        const existingItem = appState.onus[idx];
+        appState.onus[idx] = {
+          ...existingItem,
+          model,
+          status: targetStatus,
+          tech: techInput || existingItem.tech || '',
+          customer: formattedCustomer || existingItem.customer || '',
+          note: finalNote,
+          updatedAt: getNowString()
+        };
+      } else {
+        appState.onus.unshift({
+          id: 'onu-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          sn,
+          model,
+          status: targetStatus,
+          tech: techInput,
+          customer: formattedCustomer,
+          note: finalNote,
+          updatedAt: getNowString()
+        });
+      }
+
+      const statusText = ONU_STATUS_META[targetStatus]?.label || targetStatus;
+      const sourceLabel = source === 'tarikan' ? 'Tarikan Pelanggan' : 'Unit Bekas';
+      closeModal('modal-add-onu');
+      persistState(`${sourceLabel} ONU ${sn}${formattedCustomer ? ` (${formattedCustomer})` : ''}${techInput ? ` oleh ${techInput}` : ''} → ${statusText}`, 'onu');
+      showToast(`ONU ${sn} dicatat sebagai ${statusText}.`, 'success');
+      refreshAllViews();
+    };
+
+    window.openUpdateOnuModal = function (id) {
+      const onu = (appState.onus || []).find(o => o.id === id);
+      if (!onu) return;
+      document.getElementById('upd-onu-id').value = onu.id;
+      document.getElementById('upd-onu-model').textContent = onu.model;
+      document.getElementById('upd-onu-sn').textContent = onu.sn;
+      document.getElementById('upd-onu-status').value = onu.status;
+      document.getElementById('upd-onu-tech').value = onu.tech || '';
+      document.getElementById('upd-onu-customer').value = onu.customer || '';
+      document.getElementById('upd-onu-note').value = onu.note || '';
+      toggleOnuStatusFields();
+      openModal('modal-update-onu');
+    };
+
+    window.toggleOnuStatusFields = function () {
+      const st = document.getElementById('upd-onu-status').value;
+      const techField = document.getElementById('field-onu-tech');
+      const custField = document.getElementById('field-onu-customer');
+
+      if (st === 'tersedia_baru') {
+        techField.classList.add('hidden');
+        custField.classList.add('hidden');
+      } else if (st === 'dibawa_teknisi') {
+        techField.classList.remove('hidden');
+        custField.classList.add('hidden');
+      } else {
+        techField.classList.remove('hidden');
+        custField.classList.remove('hidden');
+      }
+    };
+
+    window.submitUpdateOnu = function () {
+      const id = document.getElementById('upd-onu-id').value;
+      const status = document.getElementById('upd-onu-status').value;
+      const tech = document.getElementById('upd-onu-tech').value.trim();
+      const customer = document.getElementById('upd-onu-customer').value.trim();
+      const note = document.getElementById('upd-onu-note').value.trim();
+
+      if (status === 'dibawa_teknisi' && !tech) {
+        showToast('Isi nama teknisi yang membawa perangkat.', 'error');
+        return;
+      }
+      if (status === 'dipakai_pelanggan' && !customer) {
+        showToast('Isi nama pelanggan tempat perangkat terpasang.', 'error');
+        return;
+      }
+
+      const idx = appState.onus.findIndex(o => o.id === id);
+      if (idx === -1) return;
+
+      const target = appState.onus[idx];
+      target.status = status;
+      target.tech = status === 'tersedia_baru' ? '' : tech;
+      target.customer = (status === 'tersedia_baru' || status === 'dibawa_teknisi') ? '' : customer;
+      target.note = note;
+      target.updatedAt = getNowString();
+
+      const label = ONU_STATUS_META[status]?.label || status;
+      closeModal('modal-update-onu');
+      persistState(`ONU ${target.sn} diubah ke "${label}"${customer ? ` (${customer})` : tech ? ` (${tech})` : ''}`, 'onu');
+      showToast(`Status ONU ${target.sn} diperbarui.`, 'success');
+      refreshAllViews();
+    };
+
+    window.deleteCurrentOnu = function () {
+      const id = document.getElementById('upd-onu-id').value;
+      const onu = appState.onus.find(o => o.id === id);
+      if (!onu) return;
+      closeModal('modal-update-onu');
+      openConfirmModal(`Hapus ONU ${onu.sn}?`, 'Data nomor perangkat ini akan dihapus dari daftar.', () => {
+        appState.onus = appState.onus.filter(o => o.id !== id);
+        persistState(`Menghapus data ONU ${onu.sn}`, 'onu');
+        showToast(`ONU ${onu.sn} dihapus.`, 'info');
+        refreshAllViews();
+      });
+    };
+
+    // ==================== TAB 2: NOTA KWITANSI LOGIC ====================
+    function renderNotaTab() {
+      const notas = [...(appState.notas || [])].sort((a, b) => a.number - b.number);
+      const q = (document.getElementById('nota-search')?.value || '').toLowerCase().trim();
+
+      const diTimCount = notas.filter(n => n.status === 'di_tim').length;
+      const diGudangCount = notas.filter(n => n.status === 'di_gudang').length;
+      const diarsipkanCount = notas.filter(n => n.status === 'diarsipkan').length;
+      const belumArsipCount = diTimCount + diGudangCount;
+
+      document.getElementById('nota-stat-total').textContent = notas.length;
+      document.getElementById('nota-stat-gudang').textContent = `${diGudangCount} di gudang`;
+      document.getElementById('nota-stat-unarchived').textContent = belumArsipCount;
+      document.getElementById('nota-stat-tim').textContent = `${diTimCount} di tim lapangan`;
+      document.getElementById('nota-stat-archived').textContent = diarsipkanCount;
+
+      const pills = [
+        { key: 'belum_arsip', label: `Belum Diarsipkan (${belumArsipCount})` },
+        { key: 'di_tim', label: `Di Tim Lapangan (${diTimCount})` },
+        { key: 'di_gudang', label: `Di Gudang / Tersedia (${diGudangCount})` },
+        { key: 'diarsipkan', label: `Selesai & Arsip (${diarsipkanCount})` },
+        { key: 'all', label: `Semua (${notas.length})` }
+      ];
+
+      document.getElementById('nota-filter-pills').innerHTML = pills.map(p => `
+        <button onclick="setNotaFilter('${p.key}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${notaFilter === p.key ? 'bg-skysoft-600 text-white border-skysoft-600 shadow-2xs' : 'bg-white text-slate-600 border-skysoft-200 hover:bg-skysoft-50'}">
+          ${p.label}
+        </button>
+      `).join('');
+
+      const filtered = notas.filter(n => {
+        if (notaFilter === 'belum_arsip') {
+          if (n.status === 'diarsipkan') return false;
+        } else if (notaFilter !== 'all' && n.status !== notaFilter) {
+          return false;
+        }
+
+        if (!q) return true;
+        const padded = formatNotaNum(n.number);
+        return (
+          String(n.number).includes(q) ||
+          padded.includes(q) ||
+          `#${n.number}`.includes(q) ||
+          `#${padded}`.includes(q) ||
+          (n.holder || '').toLowerCase().includes(q) ||
+          (n.divisi || '').toLowerCase().includes(q) ||
+          (n.batch || '').toLowerCase().includes(q)
+        );
+      });
+
+      const listEl = document.getElementById('nota-list-container');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-skysoft-100">
+            <p class="text-xs font-semibold text-slate-500">Tidak ada buku nota pada filter ini.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(n => {
+        const numLabel = formatNotaNum(n.number);
+        const isArchived = n.status === 'diarsipkan';
+        let badge = '';
+
+        if (n.status === 'di_gudang') {
+          badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-skysoft-100 text-skysoft-700 border border-skysoft-200">Di Gudang</span>`;
+        } else if (n.status === 'di_tim') {
+          badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Di Tim Lapangan</span>`;
+        } else {
+          badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Selesai & Diarsipkan</span>`;
+        }
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border ${isArchived ? 'border-emerald-200/80 bg-emerald-50/15' : 'border-skysoft-100'} shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-display font-extrabold text-sm text-slate-800">Nota #${numLabel}</span>
+                ${badge}
+                <span class="text-[10px] text-slate-400">${n.batch || ''}</span>
+              </div>
+              ${n.holder ? `
+                <div class="text-xs text-slate-600">
+                  Pemegang: <strong class="text-slate-800">${n.holder}</strong>${n.divisi ? ` (${n.divisi})` : ''} · Serah terima: <span class="text-slate-500">${n.takenAt || '-'}</span>
+                </div>
+              ` : `<div class="text-xs text-slate-400">Tersedia di gudang (belum diambil tim)</div>`}
+              ${n.archivedAt ? `<div class="text-[11px] font-semibold text-emerald-700">Diverifikasi fisik & diarsipkan: ${n.archivedAt}</div>` : ''}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              ${!isArchived ? `
+                <button onclick="openAssignNotaModal('${n.id}')" class="px-3 py-2 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-700 border border-skysoft-200 text-xs font-semibold transition">
+                  ${n.status === 'di_gudang' ? 'Serahkan' : 'Ubah Pemegang'}
+                </button>
+              ` : ''}
+
+              <label class="cursor-pointer inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold select-none transition ${isArchived ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-200'}">
+                <input type="checkbox" ${isArchived ? 'checked' : ''} onchange="toggleNotaArchive('${n.id}', this.checked)" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+                <span>Selesai & Diarsipkan</span>
+              </label>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.setNotaFilter = function (f) {
+      notaFilter = f;
+      renderNotaTab();
+      lucide.createIcons();
+    };
+
+    window.submitAddNotaBatch = function () {
+      const start = parseInt(document.getElementById('nota-input-start').value, 10);
+      const end = parseInt(document.getElementById('nota-input-end').value, 10);
+      const batch = document.getElementById('nota-input-batch').value.trim() || `Rim (${start}-${end})`;
+      const initHolder = document.getElementById('nota-input-init-holder').value.trim();
+
+      if (isNaN(start) || isNaN(end) || start < 1 || end < start) {
+        showToast('Rentang nomor nota tidak valid.', 'error');
+        return;
+      }
+      if (end - start > 200) {
+        showToast('Maksimal 200 buku nota dalam sekali generate.', 'error');
+        return;
+      }
+
+      const existingNums = new Set((appState.notas || []).map(n => Number(n.number)));
+      let added = 0;
+      for (let num = start; num <= end; num++) {
+        if (!existingNums.has(num)) {
+          appState.notas.push({
+            id: 'nota-' + num + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+            number: num,
+            batch,
+            status: initHolder ? 'di_tim' : 'di_gudang',
+            holder: initHolder || '',
+            divisi: initHolder ? 'Tim Lapangan' : '',
+            takenAt: initHolder ? getTodayDate() : '',
+            archivedAt: ''
+          });
+          added++;
+        }
+      }
+
+      document.getElementById('nota-input-init-holder').value = '';
+      closeModal('modal-add-nota');
+      if (added > 0) {
+        persistState(`Menambah ${added} buku Nota Kwitansi (#${formatNotaNum(start)} - #${formatNotaNum(end)})${initHolder ? ` ke ${initHolder}` : ''}`, 'nota');
+        showToast(`${added} buku nota (#${formatNotaNum(start)}–#${formatNotaNum(end)}) ditambahkan.`, 'success');
+      } else {
+        showToast('Nomor nota pada rentang tersebut sudah ada.', 'error');
+      }
+      refreshAllViews();
+    };
+
+    window.openAssignNotaModal = function (id) {
+      const nota = appState.notas.find(n => n.id === id);
+      if (!nota) return;
+      document.getElementById('assign-nota-id').value = nota.id;
+      document.getElementById('assign-nota-title').textContent = `Nota Kwitansi #${formatNotaNum(nota.number)}`;
+      document.getElementById('assign-nota-holder').value = nota.holder || '';
+      if (nota.divisi) document.getElementById('assign-nota-divisi').value = nota.divisi;
+      openModal('modal-assign-nota');
+    };
+
+    window.submitAssignNota = function () {
+      const id = document.getElementById('assign-nota-id').value;
+      const holder = document.getElementById('assign-nota-holder').value.trim();
+      const divisi = document.getElementById('assign-nota-divisi').value;
+
+      if (!holder) {
+        showToast('Isi nama pemegang buku nota.', 'error');
+        return;
+      }
+
+      const nota = appState.notas.find(n => n.id === id);
+      if (!nota) return;
+
+      nota.status = 'di_tim';
+      nota.holder = holder;
+      nota.divisi = divisi;
+      nota.takenAt = getTodayDate();
+      nota.archivedAt = '';
+
+      closeModal('modal-assign-nota');
+      persistState(`Nota #${formatNotaNum(nota.number)} diserahkan ke ${holder} (${divisi})`, 'nota');
+      showToast(`Nota #${formatNotaNum(nota.number)} tercatat di tangan ${holder}.`, 'success');
+      refreshAllViews();
+    };
+
+    window.toggleNotaArchive = function (id, checked) {
+      const nota = appState.notas.find(n => n.id === id);
+      if (!nota) return;
+      const numLabel = formatNotaNum(nota.number);
+
+      if (checked) {
+        nota.status = 'diarsipkan';
+        nota.archivedAt = getNowString();
+        persistState(`Nota #${numLabel}${nota.holder ? ` (eks ${nota.holder})` : ''} diverifikasi Selesai & Diarsipkan`, 'nota');
+        showToast(`Nota #${numLabel} ditandai Selesai & Diarsipkan.`, 'success');
+      } else {
+        nota.status = nota.holder ? 'di_tim' : 'di_gudang';
+        nota.archivedAt = '';
+        persistState(`Status arsip Nota #${numLabel} dibuka kembali`, 'nota');
+        showToast(`Status arsip Nota #${numLabel} dibatalkan.`, 'info');
+      }
+      refreshAllViews();
+    };
+
+    // ==================== TAB 3: KABEL DROPCORE LOGIC ====================
+    function renderDropcoreTab() {
+      const dc = appState.dropcoreStock || {};
+      const standardSizes = ['50', '75', '100', '150'];
+      const extraSizes = Object.keys(dc).filter(k => !standardSizes.includes(k)).sort((a, b) => Number(a) - Number(b));
+      const allSizes = [...standardSizes, ...extraSizes];
+
+      document.getElementById('dropcore-cards-grid').innerHTML = allSizes.map(s => {
+        const qty = Number(dc[s] || 0);
+        const meters = qty * Number(s);
+        const isLow = qty <= 3;
+        return `
+          <div class="bg-white rounded-2xl p-4 border ${isLow ? 'border-amber-300 bg-amber-50/30' : 'border-skysoft-100'} shadow-2xs">
+            <div class="flex items-center justify-between mb-1">
+              <span class="px-2 py-0.5 rounded-lg bg-skysoft-100 text-skysoft-700 font-display font-bold text-xs">${s}m</span>
+              ${isLow ? '<span class="text-[10px] font-bold text-amber-600">Stok Tipis</span>' : ''}
+            </div>
+            <div class="font-display font-extrabold text-2xl text-slate-800 mt-2">${qty} <span class="text-xs font-semibold text-slate-400">pcs</span></div>
+            <div class="text-[11px] text-slate-500 mt-0.5">&plusmn; ${meters.toLocaleString('id-ID')} meter</div>
+          </div>
+        `;
+      }).join('');
+
+      const q = (document.getElementById('dropcore-search')?.value || '').toLowerCase().trim();
+      const logs = (appState.dropcoreLogs || []).filter(l => {
+        if (!q) return true;
+        return (
+          String(l.size).includes(q) ||
+          (l.tech || '').toLowerCase().includes(q) ||
+          (l.customer || '').toLowerCase().includes(q) ||
+          (l.note || '').toLowerCase().includes(q)
+        );
+      });
+
+      const logEl = document.getElementById('dropcore-logs-list');
+      if (logs.length === 0) {
+        logEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Belum ada riwayat mutasi kabel dropcore.</p>`;
+        return;
+      }
+
+      logEl.innerHTML = logs.map(l => {
+        const isIn = l.type === 'masuk';
+        return `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-skysoft-50/60 border border-skysoft-100 gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                  ${isIn ? '+ MASUK' : '- KELUAR'}
+                </span>
+                <span class="font-display font-bold text-xs text-slate-800">${l.qty} pcs &times; ${l.size}m</span>
+                ${l.tech ? `<span class="text-xs font-semibold text-skysoft-700">· Teknisi: ${l.tech}</span>` : ''}
+                ${l.customer ? `<span class="text-xs font-semibold text-slate-700">· Pelanggan: ${l.customer}</span>` : ''}
+              </div>
+              <p class="text-[11px] text-slate-600 mt-0.5 truncate">${l.note || '-'}</p>
+              <p class="text-[10px] text-slate-400">${l.date} · oleh ${l.by || 'Admin'}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.toggleCustomDropcoreSize = function () {
+      const val = document.getElementById('dc-tx-size').value;
+      const wrap = document.getElementById('dc-custom-size-wrap');
+      if (val === 'custom') {
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+      }
+    };
+
+    window.openDropcoreModal = function (type) {
+      document.getElementById('dc-tx-type').value = type;
+      document.getElementById('dc-modal-title').textContent = type === 'masuk' ? 'Catat Stok Masuk Kabel Dropcore' : 'Catat Stok Keluar Kabel Dropcore';
+      const techField = document.getElementById('dc-field-tech');
+      const custField = document.getElementById('dc-field-customer');
+      if (type === 'masuk') {
+        techField.classList.add('hidden');
+        custField.classList.add('hidden');
+      } else {
+        techField.classList.remove('hidden');
+        custField.classList.remove('hidden');
+      }
+      document.getElementById('dc-tx-size').value = '100';
+      document.getElementById('dc-custom-size-wrap').classList.add('hidden');
+      document.getElementById('dc-tx-custom-size').value = '';
+      document.getElementById('dc-tx-qty').value = 1;
+      document.getElementById('dc-tx-tech').value = '';
+      document.getElementById('dc-tx-customer').value = '';
+      document.getElementById('dc-tx-note').value = '';
+      openModal('modal-dropcore');
+    };
+
+    window.submitDropcoreTx = function () {
+      const type = document.getElementById('dc-tx-type').value;
+      let size = document.getElementById('dc-tx-size').value;
+      if (size === 'custom') {
+        const customVal = parseInt(document.getElementById('dc-tx-custom-size').value, 10);
+        if (isNaN(customVal) || customVal < 1) {
+          showToast('Masukkan ukuran meter kustom yang valid.', 'error');
+          return;
+        }
+        size = String(customVal);
+      }
+
+      const qty = parseInt(document.getElementById('dc-tx-qty').value, 10);
+      const tech = document.getElementById('dc-tx-tech').value.trim();
+      const customer = document.getElementById('dc-tx-customer').value.trim();
+      const note = document.getElementById('dc-tx-note').value.trim();
+
+      if (isNaN(qty) || qty < 1) {
+        showToast('Jumlah pcs minimal 1.', 'error');
+        return;
+      }
+      if (type === 'keluar' && !tech) {
+        showToast('Isi nama teknisi yang mengambil kabel.', 'error');
+        return;
+      }
+
+      const currentQty = Number(appState.dropcoreStock[size] || 0);
+      if (type === 'keluar' && qty > currentQty) {
+        showToast(`Stok Dropcore ${size}m hanya tersisa ${currentQty} pcs.`, 'error');
+        return;
+      }
+
+      appState.dropcoreStock[size] = type === 'masuk' ? currentQty + qty : currentQty - qty;
+      appState.dropcoreLogs.unshift({
+        id: 'dc-' + Date.now(),
+        type,
+        size,
+        qty,
+        tech: type === 'keluar' ? tech : '',
+        customer: type === 'keluar' ? customer : '',
+        note: note || (type === 'masuk' ? 'Stok masuk gudang' : 'Pemakaian PSB / Maintenance'),
+        date: getNowString(),
+        by: currentUser ? currentUser.name : 'Admin'
+      });
+
+      closeModal('modal-dropcore');
+      const actMsg = type === 'masuk'
+        ? `Stok masuk ${qty} pcs Dropcore ${size}m${note ? ` (${note})` : ''}`
+        : `${tech} mengambil ${qty} pcs Dropcore ${size}m${customer ? ` untuk ${customer}` : ''}${note ? ` (${note})` : ''}`;
+      persistState(actMsg, 'dropcore');
+      showToast('Transaksi kabel dropcore berhasil dicatat.', 'success');
+      refreshAllViews();
+    };
+
+    // ==================== TAB 4: RIWAYAT & LAPORAN LOGIC ====================
+    function buildWhatsAppReportText() {
+      const onus = appState.onus || [];
+      const onuNew = onus.filter(o => o.status === 'tersedia_baru').length;
+      const onuTarikan = onus.filter(o => o.status === 'bekas_tarikan').length;
+      const onuTech = onus.filter(o => o.status === 'dibawa_teknisi').length;
+      const onuActive = onus.filter(o => o.status === 'dipakai_pelanggan').length;
+      const onuRusak = onus.filter(o => o.status === 'rusak_pemakaian').length;
+
+      const notas = appState.notas || [];
+      const notaGudang = notas.filter(n => n.status === 'di_gudang').length;
+      const notaTim = notas.filter(n => n.status === 'di_tim').sort((a, b) => a.number - b.number);
+      const notaArsip = notas.filter(n => n.status === 'diarsipkan').length;
+
+      const dc = appState.dropcoreStock || {};
+      const dcLines = Object.keys(dc)
+        .sort((a, b) => Number(a) - Number(b))
+        .map(s => `• Ukuran ${s}m: *${dc[s] || 0} pcs*`)
+        .join('\n');
+
+      const notaTimDetail = notaTim.length > 0
+        ? notaTim.map(n => `  - Nota #${formatNotaNum(n.number)} (${n.holder}${n.divisi ? ` - ${n.divisi}` : ''})`).join('\n')
+        : '  - Nihil (Semua sudah kembali)';
+
+      return `*LAPORAN STOK GUDANG — WIFI PROXINET*
+Cabang: Tanjung Balai Karimun
+Update: ${getNowString()}
+Admin: ${currentUser ? currentUser.name : 'Admin Gudang'}
+
+*1. PERANGKAT ONU / ONT*
+• Siap Pakai Total: *${onuNew + onuTarikan} unit*
+  - Tersedia Baru: ${onuNew} unit
+  - Bekas Tarikan Layak Pakai: ${onuTarikan} unit
+• Dibawa Teknisi (Pending): ${onuTech} unit
+• Terpasang di Pelanggan: ${onuActive} unit
+• Rusak Pemakaian: ${onuRusak} unit
+
+*2. NOTA KWITANSI*
+• Tersedia di Gudang: ${notaGudang} buku
+• Selesai & Diarsipkan: ${notaArsip} buku
+• Belum Kembali / Di Tim (${notaTim.length} buku):
+${notaTimDetail}
+
+*3. KABEL DROPCORE*
+${dcLines}`;
+    }
+
+    // ==================== TAB 5: USER & SETTINGS LOGIC ====================
+    function renderSettingsTab() {
+      const previewEl = document.getElementById('wa-report-preview');
+      if (previewEl) {
+        previewEl.textContent = buildWhatsAppReportText();
+      }
+
+      const listEl = document.getElementById('settings-users-list');
+      listEl.innerHTML = appState.users.map(u => {
+        const perms = u.permissions || {};
+        const badges = TAB_META.filter(t => perms[t.key]).map(t =>
+          `<span class="px-2 py-0.5 rounded-md bg-skysoft-50 text-skysoft-700 border border-skysoft-200 text-[10px] font-semibold">${t.label}</span>`
+        ).join('');
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-skysoft-50/40 border border-skysoft-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-display font-bold text-sm text-slate-800">${u.name}</span>
+                <span class="text-xs text-slate-500">(${u.role})</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-800 text-white font-mono text-[10px] font-bold">PIN: ${u.pin}</span>
+              </div>
+              <div class="flex flex-wrap gap-1">${badges}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="openUserFormModal('${u.id}')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-skysoft-100 text-skysoft-700 border border-skysoft-200 text-xs font-semibold transition">
+                Edit
+              </button>
+              ${appState.users.length > 1 ? `
+                <button onclick="deleteUser('${u.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition">
+                  Hapus
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.openUserFormModal = function (userId = null) {
+      if (userId) {
+        const u = appState.users.find(x => x.id === userId);
+        if (!u) return;
+        document.getElementById('user-form-title').textContent = 'Edit User & Hak Akses';
+        document.getElementById('edit-user-id').value = u.id;
+        document.getElementById('edit-user-name').value = u.name;
+        document.getElementById('edit-user-role').value = u.role;
+        document.getElementById('edit-user-pin').value = u.pin;
+        document.getElementById('perm-dashboard').checked = !!u.permissions?.dashboard;
+        document.getElementById('perm-onu').checked = !!u.permissions?.onu;
+        document.getElementById('perm-nota').checked = !!u.permissions?.nota;
+        document.getElementById('perm-dropcore').checked = !!u.permissions?.dropcore;
+        document.getElementById('perm-pengaturan').checked = !!u.permissions?.pengaturan;
+      } else {
+        document.getElementById('user-form-title').textContent = 'Tambah User Baru';
+        document.getElementById('edit-user-id').value = '';
+        document.getElementById('edit-user-name').value = '';
+        document.getElementById('edit-user-role').value = '';
+        document.getElementById('edit-user-pin').value = '';
+        document.getElementById('perm-dashboard').checked = true;
+        document.getElementById('perm-onu').checked = true;
+        document.getElementById('perm-nota').checked = false;
+        document.getElementById('perm-dropcore').checked = true;
+        document.getElementById('perm-pengaturan').checked = false;
+      }
+      openModal('modal-user-form');
+    };
+
+    window.submitUserForm = function () {
+      const id = document.getElementById('edit-user-id').value;
+      const name = document.getElementById('edit-user-name').value.trim();
+      const role = document.getElementById('edit-user-role').value.trim() || 'Staf';
+      const pin = document.getElementById('edit-user-pin').value.trim();
+
+      if (!name) {
+        showToast('Nama pengguna wajib diisi.', 'error');
+        return;
+      }
+      if (!/^\d{4}$/.test(pin)) {
+        showToast('PIN wajib berupa 4 digit angka.', 'error');
+        return;
+      }
+
+      const permissions = {
+        dashboard: document.getElementById('perm-dashboard').checked,
+        onu: document.getElementById('perm-onu').checked,
+        nota: document.getElementById('perm-nota').checked,
+        dropcore: document.getElementById('perm-dropcore').checked,
+        pengaturan: document.getElementById('perm-pengaturan').checked
+      };
+
+      if (!Object.values(permissions).some(Boolean)) {
+        showToast('Pilih minimal 1 hak akses tab untuk user ini.', 'error');
+        return;
+      }
+
+      if (id) {
+        const idx = appState.users.findIndex(u => u.id === id);
+        if (idx !== -1) {
+          appState.users[idx] = { ...appState.users[idx], name, role, pin, permissions };
+          if (currentUser && currentUser.id === id) {
+            currentUser = appState.users[idx];
+            document.getElementById('header-user-name').textContent = currentUser.name;
+            document.getElementById('header-user-role').textContent = currentUser.role;
+            buildNavigation();
+          }
+        }
+        persistState(`Memperbarui hak akses / PIN user ${name}`, 'onu');
+        showToast(`Data user ${name} diperbarui.`, 'success');
+      } else {
+        appState.users.push({
+          id: 'u-' + Date.now(),
+          name,
+          role,
+          pin,
+          permissions
+        });
+        persistState(`Menambahkan user baru: ${name} (${role})`, 'onu');
+        showToast(`User ${name} berhasil ditambahkan.`, 'success');
+      }
+
+      closeModal('modal-user-form');
+      refreshAllViews();
+    };
+
+    window.deleteUser = function (userId) {
+      const u = appState.users.find(x => x.id === userId);
+      if (!u) return;
+      openConfirmModal(`Hapus User ${u.name}?`, 'User ini tidak akan bisa login lagi.', () => {
+        appState.users = appState.users.filter(x => x.id !== userId);
+        persistState(`Menghapus user ${u.name}`, 'onu');
+        showToast(`User ${u.name} dihapus.`, 'info');
+        refreshAllViews();
+      });
+    };
+
+    // ==================== REPORTING, WHATSAPP COPY & EXPORT ====================
+    window.copyWhatsAppReport = function () {
+      const text = buildWhatsAppReportText();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Laporan stok harian disalin! Siap paste ke WA.', 'success');
+      } catch (e) {
+        showToast('Gagal menyalin teks laporan.', 'error');
+      }
+      document.body.removeChild(ta);
+    };
+
+    window.exportAllCSV = function () {
+      const rows = [
+        ['Kategori', 'Kode / Nomor / Ukuran', 'Status / Keterangan', 'Pemegang / Pelanggan', 'Teknisi / Divisi', 'Catatan', 'Waktu Update']
+      ];
+
+      (appState.onus || []).forEach(o => {
+        rows.push(['ONU/ONT', o.sn, o.status, o.customer || '-', o.tech || '-', `${o.model} - ${o.note || ''}`, o.updatedAt || '-']);
+      });
+      (appState.notas || []).forEach(n => {
+        rows.push(['Nota Kwitansi', `Nota #${formatNotaNum(n.number)}`, n.status, n.holder || '-', n.divisi || '-', n.batch || '-', n.archivedAt || n.takenAt || '-']);
+      });
+      Object.entries(appState.dropcoreStock || {}).forEach(([size, qty]) => {
+        rows.push(['Kabel Dropcore', `${size} Meter`, `${qty} pcs`, '-', '-', `Estimasi ${qty * Number(size)} meter`, getNowString()]);
+      });
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', `Laporan_Gudang_PROXINET_${getTodayDate()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('File CSV laporan stok berhasil diunduh.', 'success');
+    };
+
+    window.downloadBackupJSON = function () {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(appState, null, 2));
+      const dl = document.createElement('a');
+      dl.setAttribute('href', dataStr);
+      dl.setAttribute('download', `Backup_PROXINET_Gudang_${getTodayDate()}.json`);
+      document.body.appendChild(dl);
+      dl.click();
+      document.body.removeChild(dl);
+      showToast('File backup JSON berhasil diunduh.', 'success');
+    };
+
+    window.restoreBackupJSON = function (event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.users || !parsed.onus) {
+            showToast('Format file backup JSON tidak valid.', 'error');
+            return;
+          }
+          appState = { ...DEFAULT_STATE, ...parsed };
+          persistState('Memulihkan data dari file backup JSON', 'onu');
+          refreshAllViews();
+          showToast('Data berhasil dipulihkan dari backup JSON.', 'success');
+        } catch (err) {
+          showToast('Gagal membaca file JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    };
+
+    window.resetDemoData = function () {
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      persistState('Mereset data ke contoh awal', 'onu');
+      refreshAllViews();
+      showToast('Data contoh awal berhasil dimuat ulang.', 'info');
+    };
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderLoginUsers();
+      initFirebaseFromSavedConfig();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
