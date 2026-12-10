@@ -1,0 +1,8 @@
+{
+  "appId": "com.proxinet.gudang",
+  "appName": "PROXINET Gudang",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
