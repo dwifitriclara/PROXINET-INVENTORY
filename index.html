@@ -2,12 +2,12 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="PROXI Gudang" />
-  <meta name="theme-color" content="#f0f8ff" />
-  <title>PROXINET Gudang — Inventory Kantor TBK</title>
+  <meta name="theme-color" content="#f0f9ff" />
+  <title>PROXINET Gudang — Inventory & Multi-Akun Cloud</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -28,7 +28,7 @@
           },
           colors: {
             skysoft: {
-              50: '#f0f8ff',
+              50: '#f0f9ff',
               100: '#e0f2fe',
               200: '#bae6fd',
               300: '#7dd3fc',
@@ -36,6 +36,7 @@
               500: '#0ea5e9',
               600: '#0284c7',
               700: '#0369a1',
+              800: '#075985',
             }
           }
         }
@@ -45,7 +46,7 @@
 
   <style>
     body {
-      background-color: #f0f8ff;
+      background-color: #f0f9ff;
       color: #1e293b;
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior-y: none;
@@ -85,46 +86,69 @@
       animation: shake 0.35s ease-in-out;
     }
     .safe-pb {
-      padding-bottom: calc(6.25rem + env(safe-area-inset-bottom));
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
     }
     .safe-bottom-nav {
-      padding-bottom: env(safe-area-inset-bottom);
+      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
     }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-skysoft-200 selection:text-skysoft-700">
+<body class="min-h-screen antialiased selection:bg-skysoft-200 selection:text-skysoft-800">
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
 
-  <!-- ==================== LOGIN SCREEN (A-POS STYLE) ==================== -->
-  <div id="login-screen" class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-skysoft-100 via-skysoft-50 to-white px-5 py-8">
-    <!-- Top Brand Header -->
-    <div class="max-w-md mx-auto w-full text-center pt-2">
-      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white shadow-sm border border-skysoft-200 text-skysoft-600 mb-3">
-        <i data-lucide="warehouse" class="w-7 h-7"></i>
+  <!-- ==================== LOCK / LOGIN SCREEN (2-LAYER: CLOUD ACCOUNT + LOCAL USER PIN) ==================== -->
+  <div id="login-screen" class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-skysoft-100 via-skysoft-50 to-white px-4 py-6">
+    <!-- Top Brand & Cloud Account Status Bar -->
+    <div class="max-w-md mx-auto w-full pt-1">
+      <!-- Cloud Account Status Pill Card -->
+      <div class="bg-white/95 backdrop-blur-xs rounded-2xl p-3 border border-skysoft-200 shadow-2xs flex items-center justify-between gap-2 mb-5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="login-cloud-icon-wrap" class="w-9 h-9 rounded-xl bg-skysoft-100 text-skysoft-600 flex items-center justify-center shrink-0">
+            <i data-lucide="cloud-off" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="login-cloud-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+              <span id="login-cloud-status-title" class="text-[11px] font-bold text-slate-700 truncate">Mode Lokal (Belum Login Cloud)</span>
+            </div>
+            <p id="login-cloud-email-sub" class="text-[10px] text-slate-500 truncate">Data tersimpan di browser perangkat ini</p>
+          </div>
+        </div>
+        <button onclick="openCloudAuthModal()" class="px-3 py-1.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 active:scale-95 text-white text-[11px] font-semibold shadow-2xs transition shrink-0">
+          Akun Cloud
+        </button>
       </div>
-      <h1 class="font-display text-xl font-extrabold tracking-tight text-slate-800">PROXINET GUDANG</h1>
-      <p class="text-xs font-medium text-skysoft-700 mt-0.5">Sistem Inventory & Kontrol Aset Kantor</p>
-      <div class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-skysoft-200 text-[11px] font-semibold text-slate-600 shadow-2xs">
-        <span id="sync-dot-login" class="w-2 h-2 rounded-full bg-skysoft-500"></span>
-        <span id="sync-label-login">Lokal Demo Siap</span>
+
+      <!-- Brand Title -->
+      <div class="text-center">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white shadow-sm border border-skysoft-200 text-skysoft-600 mb-2.5">
+          <i data-lucide="warehouse" class="w-7 h-7"></i>
+        </div>
+        <h1 class="font-display text-xl font-extrabold tracking-tight text-slate-800">PROXINET GUDANG</h1>
+        <p class="text-xs font-medium text-skysoft-700 mt-0.5">Sistem Inventory & Kontrol Aset Multi-Akun</p>
       </div>
     </div>
 
-    <!-- Step 1: Pilih User / Step 2: Input PIN -->
+    <!-- Step 1: Pilih User Lokal / Step 2: Input PIN 4 Digit -->
     <div class="max-w-md mx-auto w-full my-auto py-4">
       <!-- User Selection View -->
       <div id="login-step-user" class="bg-white rounded-3xl shadow-sm border border-skysoft-200 p-5">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="font-display font-bold text-sm text-slate-800">Pilih Akun Pengguna</h2>
-          <span class="text-[11px] text-slate-400 font-medium">Tap untuk masuk</span>
+          <div>
+            <h2 class="font-display font-bold text-sm text-slate-800">Pilih Pengguna Workspace</h2>
+            <p class="text-[11px] text-slate-400">Lapisan akses lokal dalam akun aktif</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-skysoft-50 border border-skysoft-200 text-[10px] font-semibold text-skysoft-700">Tap User</span>
         </div>
-        <div id="user-select-list" class="space-y-2.5 max-h-[320px] overflow-y-auto pr-0.5">
+
+        <div id="user-select-list" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-0.5">
           <!-- Populated dynamically -->
         </div>
+
         <div class="mt-4 pt-3 border-t border-slate-100 text-center">
-          <p class="text-[11px] text-slate-400">PIN Default: Admin <strong class="text-slate-600">1234</strong> · Teknisi <strong class="text-slate-600">1111</strong> · Billing <strong class="text-slate-600">2222</strong></p>
+          <p class="text-[11px] text-slate-400">PIN Default: Admin <strong class="text-slate-600">1234</strong> · Teknisi <strong class="text-slate-600">1111</strong> · Anggi <strong class="text-slate-600">2222</strong></p>
         </div>
       </div>
 
@@ -179,7 +203,7 @@
   <!-- ==================== MAIN APP SHELL ==================== -->
   <div id="main-app" class="hidden min-h-screen flex flex-col">
     <!-- Top Sticky Header -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-skysoft-100 px-4 py-3">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-skysoft-100 px-4 py-2.5">
       <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-skysoft-100 border border-skysoft-200 text-skysoft-600 flex items-center justify-center shrink-0">
@@ -188,11 +212,13 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <h1 class="font-display font-bold text-sm text-slate-800 truncate">PROXINET Gudang</h1>
-              <span id="cloud-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-skysoft-100 text-skysoft-700">
-                <span class="w-1.5 h-1.5 rounded-full bg-skysoft-500"></span> Lokal Demo
-              </span>
+              <button onclick="openCloudAuthModal()" id="header-cloud-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-skysoft-100 text-skysoft-700 hover:bg-skysoft-200 transition">
+                <span class="w-1.5 h-1.5 rounded-full bg-skysoft-500"></span> Lokal
+              </button>
             </div>
-            <p class="text-[11px] text-slate-500 truncate">User: <strong id="header-user-name" class="text-slate-700">Admin</strong> (<span id="header-user-role">Admin</span>)</p>
+            <p class="text-[11px] text-slate-500 truncate">
+              <strong id="header-user-name" class="text-slate-700">Admin</strong> · <span id="header-account-email" class="text-skysoft-700 font-medium">Mode Lokal</span>
+            </p>
           </div>
         </div>
 
@@ -202,9 +228,9 @@
             <span class="hidden sm:inline">Laporan WA</span>
             <span class="sm:hidden">WA</span>
           </button>
-          <button onclick="logoutUser()" title="Kunci / Ganti User" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-700 border border-skysoft-200 text-xs font-semibold transition">
+          <button onclick="logoutLocalUser()" title="Kunci / Ganti User PIN" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-700 border border-skysoft-200 text-xs font-semibold transition">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Ganti User</span>
+            <span class="hidden sm:inline">Kunci</span>
           </button>
         </div>
       </div>
@@ -284,7 +310,7 @@
 
         <!-- Quick Actions -->
         <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs">
-          <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-400 mb-3">Aksi Cepat Admin</h3>
+          <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-400 mb-3">Aksi Cepat Gudang</h3>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <button onclick="openAddOnuModal()" class="flex items-center gap-2.5 p-3 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 active:scale-[0.98] border border-skysoft-200/70 text-left transition">
               <div class="w-8 h-8 rounded-lg bg-skysoft-600 text-white flex items-center justify-center shrink-0">
@@ -460,75 +486,109 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 4: RIWAYAT & LAPORAN ==================== -->
-      <section id="tab-riwayat" class="tab-panel hidden space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="font-display font-bold text-base text-slate-800">Riwayat & Laporan Kantor</h2>
-            <p class="text-xs text-slate-500">Audit mutasi harian & rekap stok siap kirim ke pusat</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="copyWhatsAppReport()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold shadow-xs transition">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Laporan WA
-            </button>
-            <button onclick="exportAllCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-skysoft-50 text-slate-700 border border-skysoft-200 text-xs font-semibold transition">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
-            </button>
-          </div>
+      <!-- ==================== TAB 5: USER & ATUR (MULTI-AKUN CLOUD + USER PIN + LAPORAN) ==================== -->
+      <section id="tab-pengaturan" class="tab-panel hidden space-y-4">
+        <div>
+          <h2 class="font-display font-bold text-base text-slate-800">User, Akun Cloud & Laporan</h2>
+          <p class="text-xs text-slate-500">Multi-Akun Email ala A-POS, hak akses PIN user & laporan stok WA</p>
         </div>
 
-        <!-- WhatsApp Report Preview Card -->
-        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
-              <i data-lucide="message-square-text" class="w-4 h-4 text-skysoft-600"></i> Pratinjau Laporan Stok Harian (WhatsApp)
-            </h3>
-            <button onclick="copyWhatsAppReport()" class="text-xs font-semibold text-skysoft-600 hover:text-skysoft-700">
-              Salin Teks &rarr;
-            </button>
+        <!-- CARD 1: MULTI-AKUN CLOUD (FIREBASE AUTH EMAIL / GOOGLE + FIRESTORE PER UID) -->
+        <div class="bg-white rounded-2xl p-4 border border-skysoft-200 shadow-2xs space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
+                <i data-lucide="cloud" class="w-4 h-4 text-skysoft-600"></i> Cloud Multi-Akun (Persis A-POS)
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">Setiap akun email memiliki ruang database sendiri di Cloud Firestore (<code class="text-[10px] bg-skysoft-50 px-1 py-0.5 rounded text-skysoft-700">users/{uid}/workspace/inventory</code>).</p>
+            </div>
+            <span id="settings-cloud-pill" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0">
+              Mode Lokal
+            </span>
           </div>
-          <pre id="wa-report-preview" class="p-3.5 rounded-xl bg-skysoft-50/80 border border-skysoft-100 font-mono text-[11px] text-slate-700 whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto"></pre>
-        </div>
 
-        <!-- Unified Audit Log Card -->
-        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
-              <i data-lucide="history" class="w-4 h-4 text-skysoft-600"></i> Log Audit Seluruh Mutasi
-            </h3>
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <button onclick="setAuditCategory('all')" data-audit-cat="all" class="audit-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-skysoft-600 text-white">Semua</button>
-              <button onclick="setAuditCategory('onu')" data-audit-cat="onu" class="audit-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-skysoft-50 text-slate-600 border border-skysoft-200">ONU/ONT</button>
-              <button onclick="setAuditCategory('nota')" data-audit-cat="nota" class="audit-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-skysoft-50 text-slate-600 border border-skysoft-200">Nota</button>
-              <button onclick="setAuditCategory('dropcore')" data-audit-cat="dropcore" class="audit-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-skysoft-50 text-slate-600 border border-skysoft-200">Dropcore</button>
+          <!-- Active Cloud Account Info Box -->
+          <div id="settings-active-account-box" class="p-3.5 rounded-2xl bg-skysoft-50/80 border border-skysoft-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="settings-acct-avatar" class="w-10 h-10 rounded-xl bg-white text-skysoft-600 border border-skysoft-200 flex items-center justify-center shrink-0">
+                <i data-lucide="user-check" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-800 truncate" id="settings-acct-email">Belum Login Akun Email</div>
+                <div class="text-[11px] text-slate-500 truncate" id="settings-acct-uid">Data saat ini hanya tersimpan lokal di browser</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="openCloudAuthModal()" class="px-3.5 py-2 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold shadow-2xs transition">
+                Login / Ganti Akun
+              </button>
+              <button id="btn-cloud-signout-settings" onclick="signOutCloudAccount()" class="hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition">
+                Keluar Akun
+              </button>
             </div>
           </div>
 
-          <div class="relative">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="audit-search" oninput="renderRiwayatTab()" placeholder="Cari aktivitas, nomor ONU, nomor nota, nama teknisi, atau user..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
-          </div>
+          <!-- Collapsible Firebase Config & Firestore Rules Guide -->
+          <details class="group rounded-2xl border border-skysoft-100 bg-slate-50/60 p-3">
+            <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-slate-700">
+              <span class="flex items-center gap-2">
+                <i data-lucide="key-round" class="w-3.5 h-3.5 text-skysoft-600"></i> Konfigurasi Project Firebase (JSON) & Aturan Firestore Rules
+              </span>
+              <span class="text-[11px] text-skysoft-600 group-open:rotate-180 transition-transform">&#9660;</span>
+            </summary>
 
-          <div id="unified-audit-list" class="space-y-2 max-h-[420px] overflow-y-auto">
-            <!-- Populated dynamically -->
-          </div>
+            <div class="mt-3 pt-3 border-t border-slate-200/80 space-y-3">
+              <div class="bg-skysoft-50 rounded-xl p-3 border border-skysoft-100 text-[11px] text-slate-600 space-y-1">
+                <p class="font-semibold text-skysoft-800">Setup 1x di Firebase Console:</p>
+                <ol class="list-decimal list-inside space-y-0.5">
+                  <li>Buka <strong>Authentication &rarr; Sign-in method</strong> lalu aktifkan <strong>Email/Password</strong> (dan <strong>Google</strong> jika diinginkan).</li>
+                  <li>Buka <strong>Firestore Database</strong> lalu buat database dan tempel <em>Rules</em> di bawah agar tiap akun email aman.</li>
+                  <li>Salin <code class="bg-white px-1 rounded border border-skysoft-200">firebaseConfig</code> JSON dari <strong>Project Settings</strong> lalu simpan di bawah.</li>
+                </ol>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-[11px] font-semibold text-slate-700">Firestore Security Rules (Per Akun UID)</label>
+                  <button onclick="copyFirestoreRules()" class="text-[11px] font-semibold text-skysoft-600 hover:text-skysoft-700">Salin Rules</button>
+                </div>
+                <pre id="firestore-rules-snippet" class="p-2.5 rounded-xl bg-slate-800 text-skysoft-100 font-mono text-[10px] overflow-x-auto leading-relaxed">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}</pre>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Konfigurasi Firebase (JSON)</label>
+                <textarea id="firebase-config-input" rows="4" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full p-2.5 rounded-xl bg-white border border-skysoft-200 font-mono text-[11px] focus:outline-none focus:border-skysoft-400"></textarea>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="saveFirebaseConfig()" class="px-3.5 py-2 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold transition">
+                  Simpan Konfigurasi Firebase
+                </button>
+                <button onclick="disconnectFirebase()" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold transition">
+                  Hapus Konfigurasi
+                </button>
+              </div>
+            </div>
+          </details>
         </div>
-      </section>
 
-      <!-- ==================== TAB 5: USER & ATUR ==================== -->
-      <section id="tab-pengaturan" class="tab-panel hidden space-y-4">
-        <div>
-          <h2 class="font-display font-bold text-base text-slate-800">User, Laporan & Sinkronisasi</h2>
-          <p class="text-xs text-slate-500">Pengaturan multi-user ala A-POS, ekspor laporan & koneksi Firebase Cloud</p>
-        </div>
-
-        <!-- User List Card -->
+        <!-- CARD 2: MULTI-USER LOKAL (NAMA + PIN & HAK AKSES TAB) -->
         <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
-              <i data-lucide="users" class="w-4 h-4 text-skysoft-600"></i> Pengguna & Hak Akses Tab
-            </h3>
-            <button onclick="openUserFormModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold transition">
+            <div>
+              <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
+                <i data-lucide="users" class="w-4 h-4 text-skysoft-600"></i> Pengguna PIN & Hak Akses Tab
+              </h3>
+              <p class="text-[11px] text-slate-500">Daftar user lokal di dalam workspace akun email saat ini</p>
+            </div>
+            <button onclick="openUserFormModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold transition shrink-0">
               <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Tambah User
             </button>
           </div>
@@ -537,7 +597,7 @@
           </div>
         </div>
 
-        <!-- Laporan WA & Export CSV Card -->
+        <!-- CARD 3: LAPORAN WA & EXPORT CSV -->
         <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -558,49 +618,11 @@
           <pre id="wa-report-preview" class="p-3.5 rounded-xl bg-skysoft-50/80 border border-skysoft-100 font-mono text-[11px] text-slate-700 whitespace-pre-wrap leading-relaxed max-h-52 overflow-y-auto"></pre>
         </div>
 
-        <!-- Firebase Multi-Device Cloud Sync Card -->
-        <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
-                <i data-lucide="cloud" class="w-4 h-4 text-skysoft-600"></i> Sinkronisasi Multi-Perangkat (Firebase Cloud)
-              </h3>
-              <p class="text-xs text-slate-500 mt-0.5">Hubungkan ke Firebase Console agar data tersinkron real-time antara HP Android, Safari iPhone, dan PC kantor.</p>
-            </div>
-            <span id="firebase-conn-pill" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0">
-              Lokal Demo
-            </span>
-          </div>
-
-          <div class="bg-skysoft-50 rounded-xl p-3 border border-skysoft-100 text-xs text-slate-600 space-y-1.5">
-            <p class="font-semibold text-skysoft-800">Langkah menghubungkan Firebase Console:</p>
-            <ol class="list-decimal list-inside space-y-1 text-[11px]">
-              <li>Buka Project di Firebase Console &rarr; Project Settings &rarr; salin objek <code class="bg-white px-1.5 py-0.5 rounded border border-skysoft-200">firebaseConfig</code> (format JSON).</li>
-              <li>Pastikan <strong>Authentication (Anonymous)</strong> dan <strong>Cloud Firestore</strong> sudah aktif.</li>
-              <li>Tempel JSON di bawah lalu klik <strong>Simpan & Hubungkan Cloud</strong>.</li>
-            </ol>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Konfigurasi Firebase (JSON)</label>
-            <textarea id="firebase-config-input" rows="4" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full p-3 rounded-xl bg-slate-50 border border-skysoft-200 font-mono text-[11px] focus:outline-none focus:border-skysoft-400"></textarea>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="saveFirebaseConfig()" class="px-4 py-2 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold transition">
-              Simpan & Hubungkan Cloud
-            </button>
-            <button onclick="disconnectFirebase()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">
-              Putuskan Cloud
-            </button>
-          </div>
-        </div>
-
-        <!-- Backup, Restore & Reset Card -->
+        <!-- CARD 4: BACKUP, RESTORE & RESET -->
         <div class="bg-white rounded-2xl p-4 border border-skysoft-100 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="font-display font-bold text-sm text-slate-800">Backup, Restore & Reset Data</h3>
-            <p class="text-xs text-slate-500">Simpan cadangan file JSON, pulihkan data, atau reset ke contoh awal.</p>
+            <h3 class="font-display font-bold text-sm text-slate-800">Backup, Restore & Reset Workspace</h3>
+            <p class="text-xs text-slate-500">Unduh file cadangan JSON, pulihkan data, atau reset ke contoh awal.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button onclick="downloadBackupJSON()" class="px-3 py-2 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-700 border border-skysoft-200 text-xs font-semibold transition">
@@ -610,8 +632,8 @@
               Restore JSON
               <input type="file" accept=".json" onchange="restoreBackupJSON(event)" class="hidden" />
             </label>
-            <button onclick="openConfirmModal('Reset Data ke Contoh Awal?', 'Semua perubahan data saat ini akan diganti dengan data contoh awal.', resetDemoData)" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition">
-              Reset Data Contoh
+            <button onclick="openConfirmModal('Reset Workspace ke Contoh Awal?', 'Semua data di workspace aktif saat ini akan diganti dengan data contoh awal.', resetDemoData)" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition">
+              Reset Contoh
             </button>
           </div>
         </div>
@@ -619,15 +641,108 @@
 
     </main>
 
-    <!-- Fixed Bottom Navigation Bar (Mobile & Desktop) -->
+    <!-- Fixed Bottom Navigation Bar (5 Tabs) -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-skysoft-200/80 shadow-[0_-4px_16px_rgba(14,165,233,0.06)] safe-bottom-nav">
-      <div id="bottom-nav-container" class="max-w-5xl mx-auto flex items-center justify-around px-2 py-2">
+      <div id="bottom-nav-container" class="max-w-5xl mx-auto flex items-center justify-around px-2 pt-2">
         <!-- Populated dynamically -->
       </div>
     </nav>
   </div>
 
   <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal 0: Cloud Multi-Account Auth (Email/Password, Register, Google Sign-In, Switch Account) -->
+  <div id="modal-cloud-auth" class="fixed inset-0 z-[70] hidden bg-slate-900/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-skysoft-200 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-skysoft-100 text-skysoft-600 flex items-center justify-center">
+            <i data-lucide="cloud" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-800">Akun Cloud Multi-Workspace</h3>
+            <p class="text-[11px] text-slate-500">Data terpisah otomatis per akun email</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-cloud-auth')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Current Connected Cloud Account Banner (if logged in) -->
+      <div id="modal-cloud-logged-in-panel" class="hidden space-y-3 mb-4 p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Terhubung Real-Time</span>
+            <p class="font-display font-bold text-sm text-slate-800 truncate" id="modal-cloud-current-email">user@email.com</p>
+            <p class="text-[10px] font-mono text-slate-500 truncate" id="modal-cloud-current-uid">UID: -</p>
+          </div>
+          <button onclick="signOutCloudAccount()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-2xs transition shrink-0">
+            Keluar / Ganti Akun
+          </button>
+        </div>
+      </div>
+
+      <!-- Firebase Config Missing Warning (if no config saved yet) -->
+      <div id="modal-cloud-noconfig-panel" class="hidden space-y-3 mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+        <p class="text-xs font-bold text-amber-800">Konfigurasi Firebase Belum Terpasang</p>
+        <p class="text-[11px] text-amber-700 leading-relaxed">Tempel JSON <code class="bg-white px-1 rounded border border-amber-200">firebaseConfig</code> dari Firebase Console Anda terlebih dahulu agar fitur Login Akun Email & Sinkronisasi Cloud aktif.</p>
+        <textarea id="modal-firebase-config-input" rows="3" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full p-2.5 rounded-xl bg-white border border-amber-300 font-mono text-[11px] focus:outline-none focus:border-skysoft-400"></textarea>
+        <button onclick="saveFirebaseConfigFromModal()" class="w-full py-2.5 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 text-white text-xs font-semibold transition">
+          Simpan Konfigurasi Firebase
+        </button>
+      </div>
+
+      <!-- Auth Form (Login / Register Email & Password + Google) -->
+      <div id="modal-cloud-form-panel" class="space-y-3">
+        <!-- Toggle Login vs Register -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-skysoft-50 border border-skysoft-200">
+          <button type="button" id="auth-mode-btn-login" onclick="setCloudAuthMode('login')" class="py-2 rounded-lg text-xs font-bold bg-white text-skysoft-700 shadow-2xs transition">
+            Masuk Akun Email
+          </button>
+          <button type="button" id="auth-mode-btn-register" onclick="setCloudAuthMode('register')" class="py-2 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition">
+            Daftar Akun Baru
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Email</label>
+          <input type="email" id="cloud-auth-email" placeholder="contoh: proxinet.tbk@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Password (Min. 6 Karakter)</label>
+          <input type="password" id="cloud-auth-password" placeholder="Masukkan password akun..." class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+        </div>
+
+        <button id="cloud-auth-submit-btn" onclick="submitCloudEmailAuth()" class="w-full py-3 rounded-xl bg-skysoft-600 hover:bg-skysoft-700 active:scale-[0.99] text-white text-xs font-bold shadow-xs transition">
+          Masuk & Sinkronkan Data
+        </button>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-[11px] text-slate-400 font-medium">atau</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <button onclick="signInWithGoogleCloud()" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 border border-slate-300 text-xs font-semibold flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.23 1.18-3.26 0-6.02-2.2-7-5.16H1.01v3.14C3.05 21.2 7.24 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5 14.01c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.15H1.01C.37 7.43 0 8.87 0 10.39s.37 2.96 1.01 4.24l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.85l3.99 3.14c.98-2.96 3.74-5.24 7-5.24Z"/>
+          </svg>
+          Lanjutkan dengan Akun Google
+        </button>
+
+        <!-- Saved Accounts Quick Switcher History -->
+        <div id="saved-cloud-accounts-wrap" class="hidden pt-2 border-t border-slate-100">
+          <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Riwayat Akun Email di Perangkat Ini:</p>
+          <div id="saved-cloud-accounts-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal 1: Tambah Stok Masuk ONU / ONT -->
   <div id="modal-add-onu" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -643,9 +758,9 @@
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis / Sumber Stok Masuk</label>
           <select id="onu-input-source" onchange="toggleOnuAddSourceFields()" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50 border border-skysoft-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-skysoft-400">
-            <option value="baru">Stok Baru (Input Massal / Per Box)</option>
-            <option value="tarikan">Tarikan Pelanggan (Input 1 per 1)</option>
-            <option value="bekas">Bekas / Eks-Pakai (Input 1 per 1)</option>
+            <option value="baru">Stok Baru (Supplier — Input Massal / Bulk)</option>
+            <option value="tarikan">Tarikan Pelanggan (Input Satuan 1 per 1)</option>
+            <option value="bekas">Bekas / Eks-Pakai (Input Satuan 1 per 1)</option>
           </select>
         </div>
 
@@ -658,12 +773,12 @@
           <div>
             <div class="flex items-center justify-between mb-1">
               <label class="block text-xs font-semibold text-slate-700">Daftar Nomor ONU / SN</label>
-              <span class="text-[10px] font-semibold text-skysoft-600">Bisa paste banyak (1 per baris)</span>
+              <span class="text-[10px] font-semibold text-skysoft-600">Paste banyak (1 per baris)</span>
             </div>
             <textarea id="onu-input-bulk" rows="5" placeholder="Contoh:&#10;CDTCAF881201&#10;CDTCAF881202&#10;CDTCAF881203" class="w-full p-3 rounded-xl bg-skysoft-50/60 border border-skysoft-200 font-mono text-xs uppercase focus:outline-none focus:border-skysoft-400"></textarea>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Supplier / Box (Opsional)</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan Masuk / Box (Opsional)</label>
             <input type="text" id="onu-input-note-bulk" placeholder="Contoh: Kiriman Pusat Box #1 (20 pcs)" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
           </div>
         </div>
@@ -671,7 +786,7 @@
         <!-- Mode B: Tarikan Pelanggan / Bekas (Single Unit Input) -->
         <div id="onu-mode-single-wrap" class="hidden space-y-3">
           <div class="p-2.5 rounded-xl bg-skysoft-50 border border-skysoft-200/80 text-[11px] text-skysoft-800">
-            Mode input satuan (1 unit per simpan) agar nama eks-pelanggan & alasan tarikan tiap perangkat tercatat akurat.
+            Input satuan (1 unit per simpan) agar nama eks-pelanggan & alasan tarikan tiap unit tidak tertimpa.
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor ONU / SN (1 Perangkat)</label>
@@ -680,12 +795,12 @@
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Tipe / Merk</label>
-              <input type="text" id="onu-input-model-single" value="XPON C-DATA" class="w-full px-3 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+              <input type="text" id="onu-input-model-single" value="XPON C-DATA" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Kondisi Hasil Tarikan</label>
               <select id="onu-input-condition" class="w-full px-3 py-2.5 rounded-xl bg-skysoft-50 border border-skysoft-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-skysoft-400">
-                <option value="bekas_tarikan">Layak Pakai (Siap Pakai)</option>
+                <option value="bekas_tarikan">Bekas Tarikan Layak Pakai</option>
                 <option value="rusak_pemakaian">Rusak Pemakaian</option>
               </select>
             </div>
@@ -712,7 +827,7 @@
     </div>
   </div>
 
-  <!-- Modal 2: Update Status ONU -->
+  <!-- Modal 2: Update Status / Edit ONU -->
   <div id="modal-update-onu" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-skysoft-200 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
@@ -732,7 +847,7 @@
           <label class="block text-xs font-semibold text-slate-700 mb-1">Ubah Status Perangkat</label>
           <select id="upd-onu-status" onchange="toggleOnuStatusFields()" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50 border border-skysoft-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-skysoft-400">
             <option value="tersedia_baru">Tersedia Baru (Siap Pakai)</option>
-            <option value="bekas_tarikan">Bekas Tarikan Layak Pakai (Masuk Siap Pakai)</option>
+            <option value="bekas_tarikan">Bekas Tarikan Layak Pakai (Siap Pakai)</option>
             <option value="dibawa_teknisi">Dibawa Teknisi (Belum Terpasang)</option>
             <option value="dipakai_pelanggan">Dipakai Pelanggan (Terpasang)</option>
             <option value="rusak_pemakaian">Rusak Pemakaian (Tidak Layak)</option>
@@ -769,31 +884,31 @@
   <div id="modal-add-nota" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-skysoft-200">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="font-display font-bold text-base text-slate-800">Tambah Rim / Batch Nota Kwitansi</h3>
+        <h3 class="font-display font-bold text-base text-slate-800">Tambah Stok Nota (Per Rim)</h3>
         <button onclick="closeModal('modal-add-nota')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <div class="space-y-3">
-        <p class="text-xs text-slate-500">Masukkan rentang nomor urut buku nota (misalnya 1 rim berisi 30 buku: No. 31 sampai 60).</p>
+        <p class="text-xs text-slate-500">Masukkan rentang nomor urut buku nota (misalnya 1 rim = 30 buku: No. 11 sampai 40).</p>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Awal</label>
-            <input type="number" id="nota-input-start" value="31" min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs font-bold focus:outline-none focus:border-skysoft-400" />
+            <input type="number" id="nota-input-start" value="11" min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs font-bold focus:outline-none focus:border-skysoft-400" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Akhir</label>
-            <input type="number" id="nota-input-end" value="60" min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs font-bold focus:outline-none focus:border-skysoft-400" />
+            <input type="number" id="nota-input-end" value="40" min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs font-bold focus:outline-none focus:border-skysoft-400" />
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Label Batch / Rim (Opsional)</label>
-          <input type="text" id="nota-input-batch" placeholder="Contoh: Rim 2 (31-60)" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+          <input type="text" id="nota-input-batch" placeholder="Contoh: Rim 2 (11-40)" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Pemegang Awal (Opsional — Kosongkan jika di Gudang)</label>
-          <input type="text" id="nota-input-init-holder" placeholder="Contoh: Anggi (Billing) — kosongkan jika masuk gudang" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Pemegang Awal (Kosongkan jika masuk Gudang)</label>
+          <input type="text" id="nota-input-init-holder" placeholder="Contoh: Anggi (Billing) — kosongkan jika di gudang" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
         </div>
 
         <div class="pt-2 flex gap-2">
@@ -821,7 +936,7 @@
 
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pemegang (Tim Lapangan / Admin)</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pemegang (Anggi / Marketing / Teknisi)</label>
           <input type="text" id="assign-nota-holder" placeholder="Contoh: Anggi / Budi / Siti" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
         </div>
         <div>
@@ -863,7 +978,7 @@
               <option value="75">75 Meter</option>
               <option value="100" selected>100 Meter</option>
               <option value="150">150 Meter</option>
-              <option value="custom">+ Ukuran Kustom...</option>
+              <option value="custom">+ Varian Ukuran Baru...</option>
             </select>
           </div>
           <div>
@@ -873,7 +988,7 @@
         </div>
 
         <div id="dc-custom-size-wrap" class="hidden">
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Masukkan Ukuran Meter Kustom</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Masukkan Varian Ukuran Meter Baru</label>
           <input type="number" id="dc-tx-custom-size" min="10" placeholder="Contoh: 200" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs font-bold focus:outline-none focus:border-skysoft-400" />
         </div>
 
@@ -883,12 +998,12 @@
         </div>
 
         <div id="dc-field-customer">
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pelanggan (PSB / Maintenance)</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan Pelanggan (PSB / Maintenance)</label>
           <input type="text" id="dc-tx-customer" placeholder="Contoh: Bpk. Hendra - Kolong" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan (Opsional)</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
           <input type="text" id="dc-tx-note" placeholder="Contoh: Kiriman pusat / Tarikan PSB baru" class="w-full px-3.5 py-2.5 rounded-xl bg-skysoft-50/60 border border-skysoft-200 text-xs focus:outline-none focus:border-skysoft-400" />
         </div>
 
@@ -949,7 +1064,7 @@
             </label>
             <label class="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
               <input type="checkbox" id="perm-pengaturan" class="w-4 h-4 rounded accent-skysoft-600" />
-              <span>User & Atur (Manajemen User, Laporan & Cloud)</span>
+              <span>User & Atur (Cloud Multi-Akun, User PIN & Laporan)</span>
             </label>
           </div>
         </div>
@@ -963,7 +1078,7 @@
   </div>
 
   <!-- Modal 7: Custom Confirmation Dialog -->
-  <div id="modal-confirm" class="fixed inset-0 z-[60] hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="modal-confirm" class="fixed inset-0 z-[80] hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-xl border border-skysoft-200 text-center">
       <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-3 border border-amber-200">
         <i data-lucide="alert-circle" class="w-6 h-6"></i>
@@ -977,26 +1092,43 @@
     </div>
   </div>
 
-  <!-- ==================== JAVASCRIPT & FIREBASE SYNC ENGINE ==================== -->
+  <!-- ==================== JAVASCRIPT & MULTI-ACCOUNT FIREBASE ENGINE ==================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // ==================== STATE & DEFAULT SEED DATA ====================
-    const STORAGE_KEY = 'proxinet_gudang_state_v2';
-    const FB_CONFIG_KEY = 'proxinet_gudang_fb_config';
+    // ==================== STORAGE KEYS & STATE ====================
+    const LOCAL_STATE_PREFIX = 'proxinet_gudang_ws_';
+    const FB_CONFIG_KEY = 'proxinet_gudang_fb_config_v3';
+    const SAVED_EMAILS_KEY = 'proxinet_gudang_saved_emails';
 
-    let currentUser = null;
+    let currentLocalUser = null;
     let selectedLoginUser = null;
     let currentPinInput = '';
     let activeTab = 'dashboard';
     let onuFilter = 'tersedia_all';
     let notaFilter = 'belum_arsip';
+    let cloudAuthMode = 'login'; // 'login' | 'register'
 
-    let db = null;
-    let auth = null;
-    let isCloudConnected = false;
+    // Firebase Instances
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let cloudUser = null; // Firebase Auth User object (uid, email)
     let unsubscribeSnapshot = null;
     let isRemoteUpdate = false;
 
@@ -1011,7 +1143,7 @@
         },
         {
           id: 'u-teknisi',
-          name: 'Tim Teknisi',
+          name: 'Teknisi Lapangan',
           role: 'Lapangan / PSB',
           pin: '1111',
           permissions: { dashboard: true, onu: true, nota: false, dropcore: true, pengaturan: false }
@@ -1025,14 +1157,14 @@
         }
       ],
       onus: [
-        { id: 'onu-1', sn: 'CDTCAF901201', model: 'XPON C-DATA', status: 'tersedia_baru', tech: '', customer: '', note: 'Stok baru dari supplier Box #1', updatedAt: '2026-12-05 08:30' },
-        { id: 'onu-2', sn: 'CDTCAF901202', model: 'XPON C-DATA', status: 'tersedia_baru', tech: '', customer: '', note: 'Stok baru dari supplier Box #1', updatedAt: '2026-12-05 08:30' },
-        { id: 'onu-3', sn: 'CDTCAF901203', model: 'XPON C-DATA', status: 'tersedia_baru', tech: '', customer: '', note: 'Stok baru dari supplier Box #1', updatedAt: '2026-12-05 08:30' },
-        { id: 'onu-4', sn: 'CDTCAF4942K5', model: 'XPON C-DATA', status: 'bekas_tarikan', tech: 'Angga', customer: 'Eks: Ari', note: 'DC Belum Lunas - Sudah dites normal', updatedAt: '2026-12-05 11:44' },
-        { id: 'onu-5', sn: 'CDTCAF884519', model: 'XPON C-DATA', status: 'bekas_tarikan', tech: 'Budi', customer: 'Eks: Ibu Siska', note: 'Pindah alamat - Siap pakai ulang', updatedAt: '2026-12-04 14:20' },
-        { id: 'onu-6', sn: 'CDTCAF901188', model: 'XPON C-DATA', status: 'dibawa_teknisi', tech: 'Budi', customer: '', note: 'Ambil pagi buat PSB Sei Lakam', updatedAt: '2026-12-05 09:10' },
-        { id: 'onu-7', sn: 'CDTCAF901150', model: 'XPON C-DATA', status: 'dipakai_pelanggan', tech: 'Angga', customer: 'Bpk. Hendra - Kolong', note: 'Terpasang PSB baru', updatedAt: '2026-12-03 15:40' },
-        { id: 'onu-8', sn: 'CDTCAF870012', model: 'XPON C-DATA', status: 'rusak_pemakaian', tech: 'Budi', customer: 'Eks: Toko Maju', note: 'LOS merah / port PON mati kena petir', updatedAt: '2026-12-02 11:00' }
+        { id: 'onu-1', sn: 'CDTCAF901201', model: 'XPON C-DATA', status: 'tersedia_baru', tech: '', customer: '', note: 'Stok baru dari supplier Box #1', updatedAt: '2026-12-10 08:30' },
+        { id: 'onu-2', sn: 'CDTCAF901202', model: 'XPON C-DATA', status: 'tersedia_baru', tech: '', customer: '', note: 'Stok baru dari supplier Box #1', updatedAt: '2026-12-10 08:30' },
+        { id: 'onu-3', sn: 'CDTCAF901203', model: 'XPON C-DATA', status: 'tersedia_baru', tech: '', customer: '', note: 'Stok baru dari supplier Box #1', updatedAt: '2026-12-10 08:30' },
+        { id: 'onu-4', sn: 'CDTCAF4942K5', model: 'XPON C-DATA', status: 'bekas_tarikan', tech: 'Angga', customer: 'Eks: Ari', note: 'DC Belum Lunas - Sudah dites normal', updatedAt: '2026-12-10 11:44' },
+        { id: 'onu-5', sn: 'CDTCAF884519', model: 'XPON C-DATA', status: 'bekas_tarikan', tech: 'Budi', customer: 'Eks: Ibu Siska', note: 'Pindah alamat - Siap pakai ulang', updatedAt: '2026-12-09 14:20' },
+        { id: 'onu-6', sn: 'CDTCAF901188', model: 'XPON C-DATA', status: 'dibawa_teknisi', tech: 'Budi', customer: '', note: 'Ambil pagi buat PSB Sei Lakam', updatedAt: '2026-12-10 09:10' },
+        { id: 'onu-7', sn: 'CDTCAF901150', model: 'XPON C-DATA', status: 'dipakai_pelanggan', tech: 'Angga', customer: 'Bpk. Hendra - Kolong', note: 'Terpasang PSB baru', updatedAt: '2026-12-08 15:40' },
+        { id: 'onu-8', sn: 'CDTCAF870012', model: 'XPON C-DATA', status: 'rusak_pemakaian', tech: 'Budi', customer: 'Eks: Toko Maju', note: 'LOS merah / port PON mati kena petir', updatedAt: '2026-12-07 11:00' }
       ],
       notas: [
         { id: 'nota-1', number: 1, batch: 'Rim 1 (1-30)', status: 'diarsipkan', holder: 'Anggi (Billing)', divisi: 'Admin Billing', takenAt: '2026-11-20', archivedAt: '2026-11-28 16:00' },
@@ -1053,52 +1185,57 @@
         '150': 4
       },
       dropcoreLogs: [
-        { id: 'dc-1', type: 'keluar', size: '100', qty: 2, tech: 'Budi', customer: 'Bpk. Hendra - Kolong', note: 'PSB Baru', date: '2026-12-05 09:15', by: 'Admin Gudang' },
-        { id: 'dc-2', type: 'masuk', size: '50', qty: 10, tech: '', customer: '', note: 'Kiriman supplier pusat', date: '2026-12-04 10:00', by: 'Admin Gudang' },
-        { id: 'dc-3', type: 'keluar', size: '75', qty: 1, tech: 'Angga', customer: 'Ibu Dewi - Sei Lakam', note: 'Maintenance kabel putus', date: '2026-12-03 14:30', by: 'Admin Gudang' }
+        { id: 'dc-1', type: 'keluar', size: '100', qty: 2, tech: 'Budi', customer: 'Bpk. Hendra - Kolong', note: 'PSB Baru', date: '2026-12-10 09:15', by: 'Admin Gudang' },
+        { id: 'dc-2', type: 'masuk', size: '50', qty: 10, tech: '', customer: '', note: 'Kiriman supplier pusat', date: '2026-12-09 10:00', by: 'Admin Gudang' },
+        { id: 'dc-3', type: 'keluar', size: '75', qty: 1, tech: 'Angga', customer: 'Ibu Dewi - Sei Lakam', note: 'Maintenance kabel putus', date: '2026-12-08 14:30', by: 'Admin Gudang' }
       ],
       activities: [
-        { id: 'act-1', category: 'onu', text: 'Tarikan 1 unit ONU CDTCAF4942K5 (Eks: Ari) oleh Angga → Bekas Tarikan Layak Pakai', time: '2026-12-05 11:44', user: 'Admin Gudang' },
-        { id: 'act-2', category: 'dropcore', text: 'Budi mengambil 2 pcs Dropcore 100m untuk Bpk. Hendra - Kolong (PSB Baru)', time: '2026-12-05 09:15', user: 'Admin Gudang' },
-        { id: 'act-3', category: 'onu', text: 'ONU CDTCAF901188 dibawa teknisi Budi', time: '2026-12-05 09:10', user: 'Admin Gudang' },
-        { id: 'act-4', category: 'nota', text: 'Nota #05 diserahkan ke Siti (Marketing)', time: '2026-12-04 15:00', user: 'Admin Gudang' }
+        { id: 'act-1', category: 'onu', text: 'Tarikan 1 unit ONU CDTCAF4942K5 (Eks: Ari) oleh Angga → Bekas Tarikan Layak Pakai', time: '2026-12-10 11:44', user: 'Admin Gudang' },
+        { id: 'act-2', category: 'dropcore', text: 'Budi mengambil 2 pcs Dropcore 100m untuk Bpk. Hendra - Kolong (PSB Baru)', time: '2026-12-10 09:15', user: 'Admin Gudang' },
+        { id: 'act-3', category: 'onu', text: 'ONU CDTCAF901188 dibawa teknisi Budi', time: '2026-12-10 09:10', user: 'Admin Gudang' },
+        { id: 'act-4', category: 'nota', text: 'Nota #05 diserahkan ke Siti (Marketing)', time: '2026-12-09 15:00', user: 'Admin Gudang' }
       ]
     };
 
-    let appState = loadLocalState();
-
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          const merged = { ...DEFAULT_STATE, ...parsed };
-          merged.users = (merged.users || []).map(u => ({
-            ...u,
-            permissions: {
-              dashboard: u.permissions?.dashboard !== undefined ? u.permissions.dashboard : true,
-              onu: !!u.permissions?.onu,
-              nota: !!u.permissions?.nota,
-              dropcore: !!u.permissions?.dropcore,
-              pengaturan: !!u.permissions?.pengaturan
-            }
-          }));
-          return merged;
-        }
-      } catch (e) {
-        console.error('Gagal memuat state lokal:', e);
-      }
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    function getWorkspaceStorageKey() {
+      return cloudUser && cloudUser.uid ? `${LOCAL_STATE_PREFIX}${cloudUser.uid}` : `${LOCAL_STATE_PREFIX}local_offline`;
     }
 
+    function normalizeState(rawObj) {
+      const merged = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...(rawObj || {}) };
+      merged.users = (merged.users || []).map(u => ({
+        ...u,
+        permissions: {
+          dashboard: u.permissions?.dashboard !== undefined ? u.permissions.dashboard : true,
+          onu: !!u.permissions?.onu,
+          nota: !!u.permissions?.nota,
+          dropcore: !!u.permissions?.dropcore,
+          pengaturan: !!u.permissions?.pengaturan
+        }
+      }));
+      return merged;
+    }
+
+    function loadWorkspaceFromLocal() {
+      try {
+        const raw = localStorage.getItem(getWorkspaceStorageKey());
+        if (raw) return normalizeState(JSON.parse(raw));
+      } catch (e) {
+        console.error('Gagal membaca cache lokal:', e);
+      }
+      return normalizeState(null);
+    }
+
+    let appState = loadWorkspaceFromLocal();
+
     async function persistState(activityMessage = null, category = 'onu') {
-      if (activityMessage && currentUser) {
+      if (activityMessage && currentLocalUser) {
         appState.activities.unshift({
           id: 'act-' + Date.now(),
           category,
           text: activityMessage,
           time: getNowString(),
-          user: currentUser.name
+          user: currentLocalUser.name
         });
         if (appState.activities.length > 80) {
           appState.activities = appState.activities.slice(0, 80);
@@ -1106,142 +1243,369 @@
       }
 
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        localStorage.setItem(getWorkspaceStorageKey(), JSON.stringify(appState));
       } catch (e) {
-        console.warn('Local mirror skipped:', e);
+        console.warn('Cache lokal dilewati:', e);
       }
 
-      if (isCloudConnected && db && !isRemoteUpdate) {
+      // Sinkron ke Cloud Firestore pada path users/{uid}/workspace/inventory
+      if (cloudUser && fbDb && !isRemoteUpdate) {
         try {
-          const appId = typeof __app_id !== 'undefined' ? __app_id : 'proxinet-gudang-tbk';
-          const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'warehouse_state', 'main');
+          const docRef = doc(fbDb, 'users', cloudUser.uid, 'workspace', 'inventory');
           await setDoc(docRef, {
-            payload: JSON.stringify(appState),
+            ...appState,
+            accountEmail: cloudUser.email || '',
             updatedAt: new Date().toISOString()
-          });
+          }, { merge: true });
         } catch (err) {
           console.error('Firestore sync error:', err);
-          showToast('Gagal sinkron ke cloud, tersimpan lokal.', 'error');
+          showToast('Gagal sinkron ke Cloud (cek Firestore Rules), tersimpan lokal.', 'error');
         }
       }
     }
 
-    // ==================== FIREBASE CONNECTION ====================
-    async function initFirebaseFromSavedConfig() {
-      let configObj = null;
-
+    // ==================== MULTI-ACCOUNT FIREBASE AUTH & FIRESTORE ====================
+    function getSavedFirebaseConfig() {
       if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-        try {
-          configObj = JSON.parse(__firebase_config);
-        } catch (e) {}
+        try { return JSON.parse(__firebase_config); } catch (e) {}
+      }
+      const saved = localStorage.getItem(FB_CONFIG_KEY);
+      if (saved) {
+        try { return JSON.parse(saved); } catch (e) {}
+      }
+      return null;
+    }
+
+    function initFirebaseEngine() {
+      const cfg = getSavedFirebaseConfig();
+      const inputSettings = document.getElementById('firebase-config-input');
+      const inputModal = document.getElementById('modal-firebase-config-input');
+      if (cfg) {
+        const pretty = JSON.stringify(cfg);
+        if (inputSettings && !inputSettings.value) inputSettings.value = pretty;
+        if (inputModal && !inputModal.value) inputModal.value = pretty;
       }
 
-      if (!configObj) {
-        const savedCfg = localStorage.getItem(FB_CONFIG_KEY);
-        if (savedCfg) {
-          try {
-            configObj = JSON.parse(savedCfg);
-            const inputEl = document.getElementById('firebase-config-input');
-            if (inputEl) inputEl.value = savedCfg;
-          } catch (e) {}
-        }
-      }
-
-      if (!configObj || !configObj.apiKey) {
-        updateCloudUI(false);
+      if (!cfg || !cfg.apiKey) {
+        updateCloudStatusUI();
         return;
       }
 
       try {
-        const app = initializeApp(configObj);
-        auth = getAuth(app);
-        db = getFirestore(app);
+        fbApp = getApps().length ? getApps()[0] : initializeApp(cfg);
+        fbAuth = getAuth(fbApp);
+        fbDb = getFirestore(fbApp);
 
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        isCloudConnected = true;
-        updateCloudUI(true);
-
-        if (unsubscribeSnapshot) unsubscribeSnapshot();
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'proxinet-gudang-tbk';
-        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'warehouse_state', 'main');
-
-        unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
-          if (snap.exists() && snap.data().payload) {
-            try {
-              isRemoteUpdate = true;
-              const remoteData = JSON.parse(snap.data().payload);
-              appState = { ...DEFAULT_STATE, ...remoteData };
-              appState.users = (appState.users || []).map(u => ({
-                ...u,
-                permissions: {
-                  dashboard: u.permissions?.dashboard !== undefined ? u.permissions.dashboard : true,
-                  onu: !!u.permissions?.onu,
-                  nota: !!u.permissions?.nota,
-                  dropcore: !!u.permissions?.dropcore,
-                  pengaturan: !!u.permissions?.pengaturan
-                }
-              }));
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-              renderLoginUsers();
-              if (currentUser) refreshAllViews();
-            } catch (parseErr) {
-              console.error('Parse remote error:', parseErr);
-            } finally {
-              isRemoteUpdate = false;
-            }
-          } else {
-            persistState();
+        onAuthStateChanged(fbAuth, (user) => {
+          if (unsubscribeSnapshot) {
+            unsubscribeSnapshot();
+            unsubscribeSnapshot = null;
           }
-        }, (error) => {
-          console.error('onSnapshot error:', error);
-          isCloudConnected = false;
-          updateCloudUI(false);
+
+          cloudUser = user || null;
+          updateCloudStatusUI();
+
+          if (cloudUser) {
+            saveEmailToHistory(cloudUser.email);
+            appState = loadWorkspaceFromLocal();
+            renderLoginUsers();
+            if (currentLocalUser) {
+              syncCurrentLocalUserAfterRemote();
+              refreshAllViews();
+            }
+
+            // Real-time listener per akun UID: users/{uid}/workspace/inventory
+            const docRef = doc(fbDb, 'users', cloudUser.uid, 'workspace', 'inventory');
+            unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
+              if (snap.exists()) {
+                isRemoteUpdate = true;
+                try {
+                  const data = snap.data();
+                  appState = normalizeState(data);
+                  localStorage.setItem(getWorkspaceStorageKey(), JSON.stringify(appState));
+                  renderLoginUsers();
+                  if (currentLocalUser) {
+                    syncCurrentLocalUserAfterRemote();
+                    refreshAllViews();
+                  }
+                } finally {
+                  isRemoteUpdate = false;
+                }
+              } else {
+                // Akun email baru pertama kali login: upload workspace lokal ke cloud akun ini
+                persistState();
+              }
+            }, (err) => {
+              console.error('Snapshot listener error:', err);
+              showToast('Izin baca Firestore ditolak. Pastikan Rules sudah sesuai.', 'error');
+            });
+          } else {
+            // Keluar dari akun cloud -> kembali ke workspace lokal offline
+            appState = loadWorkspaceFromLocal();
+            renderLoginUsers();
+            if (currentLocalUser) {
+              syncCurrentLocalUserAfterRemote();
+              refreshAllViews();
+            }
+          }
         });
       } catch (err) {
-        console.error('Firebase init failed:', err);
-        isCloudConnected = false;
-        updateCloudUI(false);
+        console.error('Firebase init error:', err);
+        showToast('Konfigurasi Firebase tidak valid.', 'error');
       }
     }
 
-    function updateCloudUI(connected) {
-      const loginDot = document.getElementById('sync-dot-login');
-      const loginLbl = document.getElementById('sync-label-login');
-      const headerBadge = document.getElementById('cloud-status-badge');
-      const settingsPill = document.getElementById('firebase-conn-pill');
+    function syncCurrentLocalUserAfterRemote() {
+      if (!currentLocalUser) return;
+      const found = appState.users.find(u => u.id === currentLocalUser.id) || appState.users[0];
+      if (found) {
+        currentLocalUser = found;
+        document.getElementById('header-user-name').textContent = found.name;
+        buildNavigation();
+      }
+    }
 
-      if (connected) {
-        if (loginDot) loginDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-        if (loginLbl) loginLbl.textContent = 'Cloud Sync Real-Time Aktif';
+    function saveEmailToHistory(email) {
+      if (!email) return;
+      try {
+        const raw = localStorage.getItem(SAVED_EMAILS_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        const updated = [email, ...list.filter(e => e !== email)].slice(0, 6);
+        localStorage.setItem(SAVED_EMAILS_KEY, JSON.stringify(updated));
+      } catch (e) {}
+    }
+
+    function renderSavedEmailChips() {
+      const wrap = document.getElementById('saved-cloud-accounts-wrap');
+      const listEl = document.getElementById('saved-cloud-accounts-list');
+      if (!wrap || !listEl) return;
+      try {
+        const list = JSON.parse(localStorage.getItem(SAVED_EMAILS_KEY) || '[]');
+        if (!list.length) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        listEl.innerHTML = list.map(em => `
+          <button type="button" onclick="fillCloudEmailInput('${em}')" class="px-2.5 py-1 rounded-lg bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-700 border border-skysoft-200 text-[11px] font-medium truncate max-w-full">
+            ${em}
+          </button>
+        `).join('');
+      } catch (e) {}
+    }
+
+    window.fillCloudEmailInput = function (em) {
+      document.getElementById('cloud-auth-email').value = em;
+      document.getElementById('cloud-auth-password').focus();
+    };
+
+    function updateCloudStatusUI() {
+      const cfg = getSavedFirebaseConfig();
+      const hasConfig = !!(cfg && cfg.apiKey);
+
+      // Login Screen Top Banner
+      const loginIconWrap = document.getElementById('login-cloud-icon-wrap');
+      const loginDot = document.getElementById('login-cloud-dot');
+      const loginTitle = document.getElementById('login-cloud-status-title');
+      const loginSub = document.getElementById('login-cloud-email-sub');
+
+      // Main App Header
+      const headerBadge = document.getElementById('header-cloud-badge');
+      const headerAcct = document.getElementById('header-account-email');
+
+      // Settings Tab Card
+      const settingsPill = document.getElementById('settings-cloud-pill');
+      const settingsEmail = document.getElementById('settings-acct-email');
+      const settingsUid = document.getElementById('settings-acct-uid');
+      const btnSignOutSettings = document.getElementById('btn-cloud-signout-settings');
+
+      if (cloudUser) {
+        const emailLabel = cloudUser.email || 'Akun Cloud';
+        if (loginIconWrap) {
+          loginIconWrap.className = 'w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center shrink-0';
+          loginIconWrap.innerHTML = '<i data-lucide="cloud" class="w-4 h-4"></i>';
+        }
+        if (loginDot) loginDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0';
+        if (loginTitle) loginTitle.textContent = 'Cloud Multi-Akun Aktif';
+        if (loginSub) loginSub.textContent = emailLabel;
+
         if (headerBadge) {
           headerBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-          headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Sync Real-Time';
+          headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud';
         }
+        if (headerAcct) headerAcct.textContent = emailLabel;
+
         if (settingsPill) {
-          settingsPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-          settingsPill.textContent = 'Cloud Sync Real-Time';
+          settingsPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+          settingsPill.textContent = 'Terhubung Real-Time';
         }
+        if (settingsEmail) settingsEmail.textContent = emailLabel;
+        if (settingsUid) settingsUid.textContent = `Workspace ID: ${cloudUser.uid.slice(0, 12)}... (Data terpisah per email)`;
+        if (btnSignOutSettings) btnSignOutSettings.classList.remove('hidden');
       } else {
-        if (loginDot) loginDot.className = 'w-2 h-2 rounded-full bg-skysoft-500';
-        if (loginLbl) loginLbl.textContent = 'Lokal Demo Siap';
+        if (loginIconWrap) {
+          loginIconWrap.className = 'w-9 h-9 rounded-xl bg-skysoft-100 text-skysoft-600 flex items-center justify-center shrink-0';
+          loginIconWrap.innerHTML = '<i data-lucide="cloud-off" class="w-4 h-4"></i>';
+        }
+        if (loginDot) loginDot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+        if (loginTitle) loginTitle.textContent = hasConfig ? 'Siap Login Akun Email' : 'Mode Lokal (Belum Setup Cloud)';
+        if (loginSub) loginSub.textContent = hasConfig ? 'Tap "Akun Cloud" untuk masuk email Anda' : 'Data tersimpan di browser perangkat ini';
+
         if (headerBadge) {
           headerBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-skysoft-100 text-skysoft-700';
-          headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-skysoft-500"></span> Lokal Demo';
+          headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-skysoft-500"></span> Lokal';
         }
+        if (headerAcct) headerAcct.textContent = 'Mode Lokal';
+
         if (settingsPill) {
-          settingsPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600';
-          settingsPill.textContent = 'Lokal Demo';
+          settingsPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0';
+          settingsPill.textContent = hasConfig ? 'Belum Login Email' : 'Mode Lokal';
+        }
+        if (settingsEmail) settingsEmail.textContent = 'Belum Login Akun Email';
+        if (settingsUid) settingsUid.textContent = 'Login email agar data tersinkron lintas HP & PC';
+        if (btnSignOutSettings) btnSignOutSettings.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    window.openCloudAuthModal = function () {
+      const cfg = getSavedFirebaseConfig();
+      const hasConfig = !!(cfg && cfg.apiKey);
+
+      const noCfgPanel = document.getElementById('modal-cloud-noconfig-panel');
+      const loggedInPanel = document.getElementById('modal-cloud-logged-in-panel');
+      const formPanel = document.getElementById('modal-cloud-form-panel');
+
+      if (!hasConfig) {
+        noCfgPanel.classList.remove('hidden');
+        formPanel.classList.add('hidden');
+      } else {
+        noCfgPanel.classList.add('hidden');
+        formPanel.classList.remove('hidden');
+      }
+
+      if (cloudUser) {
+        loggedInPanel.classList.remove('hidden');
+        document.getElementById('modal-cloud-current-email').textContent = cloudUser.email || 'Akun Cloud';
+        document.getElementById('modal-cloud-current-uid').textContent = `UID: ${cloudUser.uid}`;
+      } else {
+        loggedInPanel.classList.add('hidden');
+      }
+
+      renderSavedEmailChips();
+      setCloudAuthMode('login');
+      openModal('modal-cloud-auth');
+    };
+
+    window.setCloudAuthMode = function (mode) {
+      cloudAuthMode = mode;
+      const btnLogin = document.getElementById('auth-mode-btn-login');
+      const btnReg = document.getElementById('auth-mode-btn-register');
+      const submitBtn = document.getElementById('cloud-auth-submit-btn');
+
+      if (mode === 'login') {
+        btnLogin.className = 'py-2 rounded-lg text-xs font-bold bg-white text-skysoft-700 shadow-2xs transition';
+        btnReg.className = 'py-2 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition';
+        submitBtn.textContent = 'Masuk & Sinkronkan Data';
+      } else {
+        btnReg.className = 'py-2 rounded-lg text-xs font-bold bg-white text-skysoft-700 shadow-2xs transition';
+        btnLogin.className = 'py-2 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-700 transition';
+        submitBtn.textContent = 'Buat Akun Baru & Mulai';
+      }
+    };
+
+    window.submitCloudEmailAuth = async function () {
+      if (!fbAuth) {
+        showToast('Simpan konfigurasi Firebase JSON terlebih dahulu.', 'error');
+        return;
+      }
+      const email = document.getElementById('cloud-auth-email').value.trim();
+      const pass = document.getElementById('cloud-auth-password').value;
+
+      if (!email || !pass) {
+        showToast('Isi alamat email dan password.', 'error');
+        return;
+      }
+      if (pass.length < 6) {
+        showToast('Password minimal 6 karakter.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('cloud-auth-submit-btn');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Memproses...';
+
+      try {
+        if (cloudAuthMode === 'login') {
+          await signInWithEmailAndPassword(fbAuth, email, pass);
+          showToast(`Berhasil masuk ke akun ${email}`, 'success');
+        } else {
+          await createUserWithEmailAndPassword(fbAuth, email, pass);
+          showToast(`Akun baru ${email} berhasil dibuat!`, 'success');
+        }
+        document.getElementById('cloud-auth-password').value = '';
+        closeModal('modal-cloud-auth');
+      } catch (err) {
+        console.error('Auth error:', err);
+        const code = err.code || '';
+        if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) {
+          showToast('Email atau password salah.', 'error');
+        } else if (code.includes('email-already-in-use')) {
+          showToast('Email sudah terdaftar. Silakan pilih tab Masuk Akun Email.', 'error');
+        } else if (code.includes('operation-not-allowed')) {
+          showToast('Aktifkan metode Email/Password di Firebase Console > Authentication.', 'error');
+        } else {
+          showToast(`Gagal autentikasi: ${err.message}`, 'error');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    };
+
+    window.signInWithGoogleCloud = async function () {
+      if (!fbAuth) {
+        showToast('Simpan konfigurasi Firebase JSON terlebih dahulu.', 'error');
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        const res = await signInWithPopup(fbAuth, provider);
+        showToast(`Terhubung dengan ${res.user.email}`, 'success');
+        closeModal('modal-cloud-auth');
+      } catch (err) {
+        console.error('Google sign-in error:', err);
+        if ((err.code || '').includes('operation-not-allowed')) {
+          showToast('Aktifkan provider Google di Firebase Console > Authentication.', 'error');
+        } else {
+          showToast(`Login Google dibatalkan / gagal: ${err.message}`, 'error');
         }
       }
-    }
+    };
+
+    window.signOutCloudAccount = async function () {
+      if (!fbAuth) return;
+      try {
+        await signOut(fbAuth);
+        closeModal('modal-cloud-auth');
+        showToast('Keluar dari akun cloud. Kembali ke Mode Lokal.', 'info');
+      } catch (e) {
+        showToast('Gagal keluar dari akun cloud.', 'error');
+      }
+    };
+
+    window.saveFirebaseConfigFromModal = function () {
+      const raw = document.getElementById('modal-firebase-config-input').value.trim();
+      applyAndSaveFirebaseConfig(raw, true);
+    };
 
     window.saveFirebaseConfig = function () {
       const raw = document.getElementById('firebase-config-input').value.trim();
+      applyAndSaveFirebaseConfig(raw, false);
+    };
+
+    function applyAndSaveFirebaseConfig(raw, reopenModal) {
       if (!raw) {
         showToast('Tempel konfigurasi JSON Firebase terlebih dahulu.', 'error');
         return;
@@ -1253,20 +1617,31 @@
           return;
         }
         localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed));
-        showToast('Menghubungkan ke Firebase Cloud...', 'success');
-        initFirebaseFromSavedConfig();
+        document.getElementById('firebase-config-input').value = JSON.stringify(parsed);
+        document.getElementById('modal-firebase-config-input').value = JSON.stringify(parsed);
+        showToast('Konfigurasi Firebase disimpan! Silakan login akun email Anda.', 'success');
+        initFirebaseEngine();
+        if (reopenModal) openCloudAuthModal();
       } catch (e) {
         showToast('Format JSON salah, periksa tanda kutip dan kurung kurawal.', 'error');
       }
-    };
+    }
 
     window.disconnectFirebase = function () {
       localStorage.removeItem(FB_CONFIG_KEY);
       document.getElementById('firebase-config-input').value = '';
+      document.getElementById('modal-firebase-config-input').value = '';
       if (unsubscribeSnapshot) unsubscribeSnapshot();
-      isCloudConnected = false;
-      updateCloudUI(false);
-      showToast('Koneksi Cloud diputus. Kembali ke mode lokal.', 'info');
+      cloudUser = null;
+      fbAuth = null;
+      fbDb = null;
+      updateCloudStatusUI();
+      showToast('Konfigurasi Cloud dihapus.', 'info');
+    };
+
+    window.copyFirestoreRules = function () {
+      const text = document.getElementById('firestore-rules-snippet').textContent;
+      copyTextFallback(text, 'Firestore Security Rules disalin!');
     };
 
     // ==================== HELPERS ====================
@@ -1284,6 +1659,20 @@
 
     function formatNotaNum(num) {
       return String(num).padStart(2, '0');
+    }
+
+    function copyTextFallback(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Gagal menyalin teks.', 'error');
+      }
+      document.body.removeChild(ta);
     }
 
     window.showToast = function (message, type = 'success') {
@@ -1324,7 +1713,15 @@
       openModal('modal-confirm');
     };
 
-    // ==================== LOGIN & PIN LOGIC ====================
+    // ==================== LAYER 2: LOCAL USER & PIN LOGIC ====================
+    const TAB_META = [
+      { key: 'dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: 'layout-dashboard' },
+      { key: 'onu', label: 'ONU / ONT', shortLabel: 'ONU / ONT', icon: 'router' },
+      { key: 'nota', label: 'Nota Kwitansi', shortLabel: 'Nota', icon: 'receipt' },
+      { key: 'dropcore', label: 'Kabel Dropcore', shortLabel: 'Dropcore', icon: 'cable' },
+      { key: 'pengaturan', label: 'User & Atur', shortLabel: 'User & Atur', icon: 'settings' }
+    ];
+
     function renderLoginUsers() {
       const list = document.getElementById('user-select-list');
       list.innerHTML = appState.users.map(u => {
@@ -1378,7 +1775,7 @@
 
       if (currentPinInput.length === 4) {
         if (currentPinInput === String(selectedLoginUser.pin)) {
-          completeLogin(selectedLoginUser);
+          completeLocalLogin(selectedLoginUser);
         } else {
           const dots = document.getElementById('pin-dots-container');
           dots.classList.add('animate-shake');
@@ -1415,10 +1812,10 @@
       });
     }
 
-    function completeLogin(user) {
-      currentUser = user;
+    function completeLocalLogin(user) {
+      currentLocalUser = user;
       document.getElementById('header-user-name').textContent = user.name;
-      document.getElementById('header-user-role').textContent = user.role;
+      updateCloudStatusUI();
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('main-app').classList.remove('hidden');
 
@@ -1428,11 +1825,11 @@
       const order = ['dashboard', 'onu', 'nota', 'dropcore', 'pengaturan'];
       const firstAllowed = order.find(t => perms[t]) || 'dashboard';
       switchTab(firstAllowed);
-      showToast(`Halo, ${user.name}!`, 'success');
+      showToast(`Selamat bekerja, ${user.name}!`, 'success');
     }
 
-    window.logoutUser = function () {
-      currentUser = null;
+    window.logoutLocalUser = function () {
+      currentLocalUser = null;
       selectedLoginUser = null;
       currentPinInput = '';
       document.getElementById('main-app').classList.add('hidden');
@@ -1440,19 +1837,12 @@
       document.getElementById('login-step-user').classList.remove('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
       renderLoginUsers();
+      updateCloudStatusUI();
     };
 
     // ==================== NAVIGATION & PERMISSIONS ====================
-    const TAB_META = [
-      { key: 'dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: 'layout-dashboard' },
-      { key: 'onu', label: 'ONU / ONT', shortLabel: 'ONU / ONT', icon: 'router' },
-      { key: 'nota', label: 'Nota Kwitansi', shortLabel: 'Nota', icon: 'receipt' },
-      { key: 'dropcore', label: 'Kabel Dropcore', shortLabel: 'Dropcore', icon: 'cable' },
-      { key: 'pengaturan', label: 'User & Atur', shortLabel: 'User & Atur', icon: 'settings' }
-    ];
-
     function buildNavigation() {
-      const perms = (currentUser && currentUser.permissions) || {};
+      const perms = (currentLocalUser && currentLocalUser.permissions) || {};
       const allowedTabs = TAB_META.filter(t => perms[t.key]);
 
       const bottomNav = document.getElementById('bottom-nav-container');
@@ -1467,7 +1857,7 @@
     }
 
     window.switchTab = function (tabKey) {
-      const perms = (currentUser && currentUser.permissions) || {};
+      const perms = (currentLocalUser && currentLocalUser.permissions) || {};
       if (!perms[tabKey]) {
         showToast('Anda tidak memiliki hak akses ke tab ini.', 'error');
         return;
@@ -1761,7 +2151,7 @@
         return;
       }
 
-      // MODE 2: TARIKAN PELANGGAN / BEKAS (1 PER 1)
+      // MODE 2: TARIKAN PELANGGAN / BEKAS (SATUAN 1 PER 1)
       const sn = document.getElementById('onu-input-single-sn').value.trim().toUpperCase();
       const model = document.getElementById('onu-input-model-single').value.trim() || 'XPON C-DATA';
       const condition = document.getElementById('onu-input-condition').value;
@@ -1897,7 +2287,7 @@
       });
     };
 
-    // ==================== TAB 2: NOTA KWITANSI LOGIC ====================
+    // ==================== TAB 3: NOTA KWITANSI LOGIC ====================
     function renderNotaTab() {
       const notas = [...(appState.notas || [])].sort((a, b) => a.number - b.number);
       const q = (document.getElementById('nota-search')?.value || '').toLowerCase().trim();
@@ -1914,9 +2304,9 @@
       document.getElementById('nota-stat-archived').textContent = diarsipkanCount;
 
       const pills = [
-        { key: 'belum_arsip', label: `Belum Diarsipkan (${belumArsipCount})` },
-        { key: 'di_tim', label: `Di Tim Lapangan (${diTimCount})` },
-        { key: 'di_gudang', label: `Di Gudang / Tersedia (${diGudangCount})` },
+        { key: 'belum_arsip', label: `Belum Arsip (${belumArsipCount})` },
+        { key: 'di_tim', label: `Di Tim (${diTimCount})` },
+        { key: 'di_gudang', label: `Di Gudang (${diGudangCount})` },
         { key: 'diarsipkan', label: `Selesai & Arsip (${diarsipkanCount})` },
         { key: 'all', label: `Semua (${notas.length})` }
       ];
@@ -1989,7 +2379,7 @@
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               ${!isArchived ? `
                 <button onclick="openAssignNotaModal('${n.id}')" class="px-3 py-2 rounded-xl bg-skysoft-50 hover:bg-skysoft-100 text-skysoft-700 border border-skysoft-200 text-xs font-semibold transition">
-                  ${n.status === 'di_gudang' ? 'Serahkan' : 'Ubah Pemegang'}
+                  ${n.status === 'di_gudang' ? 'Serahkan ke Tim' : 'Ubah Pemegang'}
                 </button>
               ` : ''}
 
@@ -2107,7 +2497,7 @@
       refreshAllViews();
     };
 
-    // ==================== TAB 3: KABEL DROPCORE LOGIC ====================
+    // ==================== TAB 4: KABEL DROPCORE LOGIC ====================
     function renderDropcoreTab() {
       const dc = appState.dropcoreStock || {};
       const standardSizes = ['50', '75', '100', '150'];
@@ -2242,7 +2632,7 @@
         customer: type === 'keluar' ? customer : '',
         note: note || (type === 'masuk' ? 'Stok masuk gudang' : 'Pemakaian PSB / Maintenance'),
         date: getNowString(),
-        by: currentUser ? currentUser.name : 'Admin'
+        by: currentLocalUser ? currentLocalUser.name : 'Admin'
       });
 
       closeModal('modal-dropcore');
@@ -2254,7 +2644,7 @@
       refreshAllViews();
     };
 
-    // ==================== TAB 4: RIWAYAT & LAPORAN LOGIC ====================
+    // ==================== TAB 5: USER & SETTINGS LOGIC ====================
     function buildWhatsAppReportText() {
       const onus = appState.onus || [];
       const onuNew = onus.filter(o => o.status === 'tersedia_baru').length;
@@ -2281,7 +2671,7 @@
       return `*LAPORAN STOK GUDANG — WIFI PROXINET*
 Cabang: Tanjung Balai Karimun
 Update: ${getNowString()}
-Admin: ${currentUser ? currentUser.name : 'Admin Gudang'}
+Admin: ${currentLocalUser ? currentLocalUser.name : 'Admin Gudang'}
 
 *1. PERANGKAT ONU / ONT*
 • Siap Pakai Total: *${onuNew + onuTarikan} unit*
@@ -2301,7 +2691,6 @@ ${notaTimDetail}
 ${dcLines}`;
     }
 
-    // ==================== TAB 5: USER & SETTINGS LOGIC ====================
     function renderSettingsTab() {
       const previewEl = document.getElementById('wa-report-preview');
       if (previewEl) {
@@ -2401,10 +2790,9 @@ ${dcLines}`;
         const idx = appState.users.findIndex(u => u.id === id);
         if (idx !== -1) {
           appState.users[idx] = { ...appState.users[idx], name, role, pin, permissions };
-          if (currentUser && currentUser.id === id) {
-            currentUser = appState.users[idx];
-            document.getElementById('header-user-name').textContent = currentUser.name;
-            document.getElementById('header-user-role').textContent = currentUser.role;
+          if (currentLocalUser && currentLocalUser.id === id) {
+            currentLocalUser = appState.users[idx];
+            document.getElementById('header-user-name').textContent = currentLocalUser.name;
             buildNavigation();
           }
         }
@@ -2440,17 +2828,7 @@ ${dcLines}`;
     // ==================== REPORTING, WHATSAPP COPY & EXPORT ====================
     window.copyWhatsAppReport = function () {
       const text = buildWhatsAppReportText();
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('Laporan stok harian disalin! Siap paste ke WA.', 'success');
-      } catch (e) {
-        showToast('Gagal menyalin teks laporan.', 'error');
-      }
-      document.body.removeChild(ta);
+      copyTextFallback(text, 'Laporan stok harian disalin! Siap paste ke WA.');
     };
 
     window.exportAllCSV = function () {
@@ -2501,7 +2879,7 @@ ${dcLines}`;
             showToast('Format file backup JSON tidak valid.', 'error');
             return;
           }
-          appState = { ...DEFAULT_STATE, ...parsed };
+          appState = normalizeState(parsed);
           persistState('Memulihkan data dari file backup JSON', 'onu');
           refreshAllViews();
           showToast('Data berhasil dipulihkan dari backup JSON.', 'success');
@@ -2514,8 +2892,8 @@ ${dcLines}`;
     };
 
     window.resetDemoData = function () {
-      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
-      persistState('Mereset data ke contoh awal', 'onu');
+      appState = normalizeState(null);
+      persistState('Mereset workspace ke contoh awal', 'onu');
       refreshAllViews();
       showToast('Data contoh awal berhasil dimuat ulang.', 'info');
     };
@@ -2523,7 +2901,7 @@ ${dcLines}`;
     // ==================== INITIALIZATION ====================
     window.addEventListener('DOMContentLoaded', () => {
       renderLoginUsers();
-      initFirebaseFromSavedConfig();
+      initFirebaseEngine();
       lucide.createIcons();
     });
   </script>
